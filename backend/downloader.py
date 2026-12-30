@@ -665,17 +665,25 @@ class DownloadManager:
                 if has_ffmpeg:
                     ydl_opts["merge_output_format"] = "mp4"
 
+        info: Dict[str, Any] = {}
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(item.url, download=True)
+                info = ydl.extract_info(item.url, download=True) or {}
         except Exception as exc:
-            if "403" in str(exc) or "Forbidden" in str(exc):
-                fallback_opts = dict(ydl_opts)
-                fallback_opts["extractor_args"] = {"youtube": {"player_client": ["android_vr", "tv", "web"]}}
-                with yt_dlp.YoutubeDL(fallback_opts) as ydl:
-                    info = ydl.extract_info(item.url, download=True)
+            err_txt = str(exc)
+            if "403" in err_txt or "Forbidden" in err_txt:
+                try:
+                    fallback_opts = dict(ydl_opts)
+                    fallback_opts["extractor_args"] = {"youtube": {"player_client": ["android_vr", "tv", "web"]}}
+                    with yt_dlp.YoutubeDL(fallback_opts) as ydl:
+                        info = ydl.extract_info(item.url, download=True) or {}
+                except Exception:
+                    self._download_ytdlp_cli(item, out_dir, ydl_opts.get("format", "best"), cookie_path, cfg.cookies_browser or "firefox")
             else:
-                raise
+                try:
+                    self._download_ytdlp_cli(item, out_dir, ydl_opts.get("format", "best"), cookie_path, cfg.cookies_browser or "firefox")
+                except Exception:
+                    raise exc
 
         title = sanitize_filename(str((info or {}).get("title") or "download"))
         files = sorted(out_dir.glob("*"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -683,7 +691,7 @@ class DownloadManager:
         fname = files[0].name if files else f"{title}.mp4"
         fsize = files[0].stat().st_size if files else 0
         with self._lock:
-            item.title = str((info or {}).get("title") or title)
+            item.title = str((info or {}).get("title") or (files[0].stem if files else title))
             item.thumbnail = str((info or {}).get("thumbnail") or item.thumbnail)
             item.status = "completed"
             item.progress = 100.0
@@ -693,3 +701,26 @@ class DownloadManager:
             item.filename = fname
             item.file_size = fsize
             item.completed_at = time.time()
+
+    def _download_ytdlp_cli(
+        self,
+        item: DownloadItem,
+        out_dir: Path,
+        fmt: str,
+        cookie_path: str,
+        browser: str,
+    ) -> None:
+        ytdlp_bin = shutil.which("yt-dlp")
+        cmd: List[str] = [ytdlp_bin] if ytdlp_bin else [sys.executable, "-m", "yt_dlp"]
+        if item.mode != "playlist":
+            cmd.append("--no-playlist")
+        if cookie_path:
+            cmd.extend(["--cookies", cookie_path])
+        elif browser:
+            cmd.extend(["--cookies-from-browser", browser])
+        if fmt and item.mode not in ("subtitle", "thumbnail"):
+            cmd.extend(["-f", fmt])
+        cmd.extend(["-o", str(out_dir / "%(title).100s.%(ext)s"), "--", item.url])
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        if proc.returncode != 0:
+            raise RuntimeError((proc.stderr or proc.stdout or "yt-dlp CLI failed").strip()[:240])
