@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unigrab"
+version = "1.0.0"
+description = "All-in-One Video & Audio Downloader Web App + CLI (YouTube, Instagram, Facebook, Dailymotion, TikTok, X & 1000+ sites)"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "yt-dlp>=2024.1.0",
+]
+
+[project.scripts]
+unigrab = "unigrab.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["unigrab*"]
