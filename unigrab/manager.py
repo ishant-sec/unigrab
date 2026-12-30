@@ -80,6 +80,7 @@ class DownloadManager:
         if history_path and not str(history_path).endswith(".db"):
             db_path = history_path.with_suffix(".db")
         self.history = HistoryStore(db_path=db_path)
+        self._settings_path = db_path.parent / "settings.json"
         self.max_concurrent = max(1, min(6, max_concurrent))
         self.max_file_size_mb = max(10, max_file_size_mb)
         self.cookies_browser: str = ""
@@ -89,7 +90,34 @@ class DownloadManager:
         self._jobs: Dict[str, DownloadJob] = {}
         self._pause_events: Dict[str, threading.Event] = {}
         self._cancel_flags: Dict[str, bool] = {}
+        self._load_settings()
         self._load_history()
+
+    def _load_settings(self) -> None:
+        try:
+            if self._settings_path.exists():
+                data = json.loads(self._settings_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    if data.get("download_dir"):
+                        p = Path(str(data["download_dir"])).expanduser().resolve()
+                        p.mkdir(parents=True, exist_ok=True)
+                        self.download_dir = p
+                    if data.get("max_file_size_mb"):
+                        self.max_file_size_mb = max(10, min(20480, int(data["max_file_size_mb"])))
+                    if data.get("cookies_browser") in {"", "chrome", "edge", "firefox", "brave", "opera"}:
+                        self.cookies_browser = str(data.get("cookies_browser") or "")
+                    cf = str(data.get("cookies_file") or "").strip()
+                    if cf and Path(cf).is_file():
+                        self.cookies_file = cf
+        except Exception:
+            pass
+
+    def _save_settings(self) -> None:
+        try:
+            self._settings_path.parent.mkdir(parents=True, exist_ok=True)
+            self._settings_path.write_text(json.dumps(self.get_settings(), indent=2), encoding="utf-8")
+        except Exception:
+            pass
 
     def _load_history(self) -> None:
         try:
@@ -146,6 +174,7 @@ class DownloadManager:
                     self.cookies_file = str(cp)
                 else:
                     self.cookies_file = ""
+        self._save_settings()
         return self.get_settings()
 
     def list_jobs(self) -> List[DownloadJob]:
@@ -265,10 +294,17 @@ class DownloadManager:
                 else:
                     self._download_ytdlp(job)
             except Exception as exc:
+                msg = str(exc)
+                if "Sign in to confirm" in msg or "cookies-from-browser" in msg:
+                    msg = (
+                        "YouTube sign-in required for this video/IP. "
+                        "Open ⚙ Settings → choose Firefox (or close Chrome/Edge & choose it), "
+                        "or drop cookies.txt in the UniGrab folder."
+                    )
                 with self._lock:
                     if not self._cancel_flags.get(job_id):
                         job.status = "failed"
-                        job.error = str(exc)[:220]
+                        job.error = msg[:220]
                         job.speed = "0 B/s"
             self._save_history()
 
@@ -411,8 +447,14 @@ class DownloadManager:
                 )
             },
         }
-        if self.cookies_file:
-            ydl_opts["cookiefile"] = self.cookies_file
+        cookie_path = self.cookies_file
+        if not cookie_path:
+            for candidate in (Path.cwd() / "cookies.txt", Path.home() / ".unigrab" / "cookies.txt"):
+                if candidate.is_file():
+                    cookie_path = str(candidate)
+                    break
+        if cookie_path:
+            ydl_opts["cookiefile"] = cookie_path
         elif self.cookies_browser:
             ydl_opts["cookiesfrombrowser"] = (self.cookies_browser,)
         if job.mode == "audio":
