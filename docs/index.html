@@ -394,7 +394,6 @@ function loadUrl(enc) {
 async function startDownload() {
   const url = document.getElementById('url-input').value.trim();
   const quality = document.getElementById('quality-sel').value;
-  const engine = document.getElementById('engine-sel').value;
   const statusEl = document.getElementById('status-msg');
   const resEl = document.getElementById('result-area');
   const btn = document.getElementById('go-btn');
@@ -411,34 +410,8 @@ async function startDownload() {
   btn.textContent = 'Fetching...';
   resEl.innerHTML = '';
   statusEl.className = 'status-msg';
-  statusEl.textContent = `Connecting to ${platform} download engine...`;
+  statusEl.textContent = `Fetching ${platform} download link...`;
 
-  if (engine === 'local') {
-    const base = document.getElementById('local-url').value.trim().replace(/\/+$/, '');
-    try {
-      const r = await fetch(`${base}/api/inspect`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url })
-      });
-      const data = await r.json();
-      if (!data.ok) throw new Error(data.error || 'Local inspect failed');
-      statusEl.className = 'status-msg ok';
-      statusEl.textContent = `Ready (${data.title}) — pick a format below:`;
-      resEl.innerHTML = (data.formats || []).map(f => {
-        const dl = `${base}/api/download?url=${encodeURIComponent(url)}&format_id=${encodeURIComponent(f.format_id)}&audio=${f.audio_only ? '1' : '0'}`;
-        return `<div class="fmt-row"><div><strong>${esc(f.label)}</strong> <span style="color:var(--muted);font-size:0.8rem">${esc(f.size)}</span></div><a class="btn-dl" href="${dl}" download>⬇ Download</a></div>`;
-      }).join('');
-    } catch (e) {
-      statusEl.className = 'status-msg err';
-      statusEl.textContent = 'Local server not reachable at ' + base + '. Start it with: python -m unigrab serve --port 8090';
-    }
-    btn.disabled = false;
-    btn.textContent = 'Get Download Link';
-    return;
-  }
-
-  // Cloud Web API mode (tries public Cobalt-compatible mirrors)
   const payload = {
     url,
     videoQuality: quality === 'audio' ? '720' : quality,
@@ -465,7 +438,7 @@ async function startDownload() {
         lastErr = data.error.code;
       }
     } catch (e) {
-      lastErr = e.message || 'Network/CORS blocked';
+      lastErr = e.message || 'Network busy';
     }
   }
 
@@ -479,7 +452,7 @@ async function startDownload() {
     }
   } else {
     statusEl.className = 'status-msg err';
-    statusEl.textContent = `Cloud mirror rate-limited or blocked (${lastErr || 'busy'}). Switch Engine above to "Local UniGrab Server" or run: python -m unigrab download "${url}"`;
+    statusEl.textContent = `Could not fetch link right now (${lastErr || 'mirror busy'}). Please try again or pick another quality.`;
   }
 
   btn.disabled = false;
