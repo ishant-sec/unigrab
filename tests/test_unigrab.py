@@ -69,8 +69,11 @@ class TestUniGrab(unittest.TestCase):
             mgr = DownloadManager(download_dir=Path(tmp) / "dl", history_path=Path(tmp) / "hist.json")
             bad = mgr.enqueue("http://127.0.0.1:8000/test.mp4")
             self.assertFalse(bad["ok"])
-            cfg = mgr.update_settings(max_file_size_mb=512)
+            cfg = mgr.update_settings(max_file_size_mb=512, cookies_browser="chrome")
             self.assertEqual(cfg["max_file_size_mb"], 512)
+            self.assertEqual(cfg["cookies_browser"], "chrome")
+            with self.assertRaises(ValueError):
+                mgr.update_settings(cookies_browser="invalid-browser")
 
     def test_web_assets_present(self):
         self.assertIn("UniGrab", DASHBOARD_HTML)

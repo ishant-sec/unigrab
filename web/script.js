@@ -140,10 +140,11 @@ async function clearHistory() {
 async function saveSettings() {
   const download_dir = document.getElementById('cfg-dir').value.trim();
   const max_file_size_mb = Number(document.getElementById('cfg-size').value || 2048);
+  const cookies_browser = document.getElementById('cfg-cookies').value;
   const res = await fetch('/api/settings', {
     method: 'POST',
     headers: apiHeaders(),
-    body: JSON.stringify({ download_dir, max_file_size_mb })
+    body: JSON.stringify({ download_dir, max_file_size_mb, cookies_browser })
   });
   const data = await res.json();
   const msg = document.getElementById('settings-msg');
@@ -203,6 +204,7 @@ async function loadMeta() {
     const s = await (await fetch('/api/settings')).json();
     if (s.download_dir) document.getElementById('cfg-dir').value = s.download_dir;
     if (s.max_file_size_mb) document.getElementById('cfg-size').value = s.max_file_size_mb;
+    if (typeof s.cookies_browser === 'string') document.getElementById('cfg-cookies').value = s.cookies_browser;
   } catch (e) {}
 }
 

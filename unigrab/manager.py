@@ -82,6 +82,7 @@ class DownloadManager:
         self.history = HistoryStore(db_path=db_path)
         self.max_concurrent = max(1, min(6, max_concurrent))
         self.max_file_size_mb = max(10, max_file_size_mb)
+        self.cookies_browser: str = ""
         self._sem = threading.Semaphore(self.max_concurrent)
         self._lock = threading.Lock()
         self._jobs: Dict[str, DownloadJob] = {}
@@ -111,9 +112,16 @@ class DownloadManager:
             "download_dir": str(self.download_dir),
             "max_concurrent": self.max_concurrent,
             "max_file_size_mb": self.max_file_size_mb,
+            "cookies_browser": self.cookies_browser,
         }
 
-    def update_settings(self, download_dir: Optional[str] = None, max_file_size_mb: Optional[int] = None) -> Dict[str, Any]:
+    def update_settings(
+        self,
+        download_dir: Optional[str] = None,
+        max_file_size_mb: Optional[int] = None,
+        cookies_browser: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        allowed_browsers = {"", "chrome", "edge", "firefox", "brave", "opera"}
         with self._lock:
             if download_dir:
                 p = Path(download_dir).expanduser().resolve()
@@ -121,6 +129,11 @@ class DownloadManager:
                 self.download_dir = p
             if max_file_size_mb is not None:
                 self.max_file_size_mb = max(10, min(20480, int(max_file_size_mb)))
+            if cookies_browser is not None:
+                b = str(cookies_browser).strip().lower()
+                if b not in allowed_browsers:
+                    raise ValueError(f"Unsupported browser for cookies: {cookies_browser}")
+                self.cookies_browser = b
         return self.get_settings()
 
     def list_jobs(self) -> List[DownloadJob]:
@@ -376,6 +389,8 @@ class DownloadManager:
             "fragment_retries": 5,
             "cachedir": False,
         }
+        if self.cookies_browser:
+            ydl_opts["cookiesfrombrowser"] = (self.cookies_browser,)
         if job.mode == "audio":
             ydl_opts["format"] = "bestaudio/best"
             if has_ffmpeg:

@@ -84,6 +84,17 @@
           <input type="number" id="cfg-size" min="10" max="20480" value="2048" />
         </div>
         <div>
+          <label class="field-lbl" for="cfg-cookies">Browser Cookies (YouTube Sign-In)</label>
+          <select id="cfg-cookies">
+            <option value="">None (Default)</option>
+            <option value="chrome">Chrome</option>
+            <option value="edge">Microsoft Edge</option>
+            <option value="firefox">Firefox</option>
+            <option value="brave">Brave</option>
+            <option value="opera">Opera</option>
+          </select>
+        </div>
+        <div>
           <button type="button" class="btn-primary" onclick="saveSettings()">Save Settings</button>
         </div>
       </div>
