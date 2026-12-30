@@ -212,6 +212,9 @@ def download_media(
         "outtmpl": str(target_dir / "%(title).100s.%(ext)s"),
         "restrictfilenames": False,
     }
+    cookiefile = _get_cookiefile()
+    if cookiefile:
+        ydl_opts["cookiefile"] = cookiefile
 
     if audio_only:
         ydl_opts["format"] = "bestaudio/best"
