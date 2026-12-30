@@ -228,7 +228,7 @@
   <div class="brand">
     <span class="brand-dot"></span>
     <span>UniGrab</span>
-    <span class="pill">Live Web + CLI</span>
+    <span class="pill">Web Downloader</span>
   </div>
   <div class="hdr-right">
     <a class="pill" href="https://github.com/ishant-sec/unigrab" target="_blank" rel="noopener">GitHub ↗</a>
@@ -269,13 +269,6 @@
         <option value="max">Best Available</option>
         <option value="audio">Audio Only (MP3)</option>
       </select>
-
-      <label style="font-size:0.84rem;color:var(--muted);margin-left:8px">Engine:</label>
-      <select id="engine-sel" onchange="toggleLocalInput()">
-        <option value="web" selected>Cloud Web API (No Install)</option>
-        <option value="local">Local UniGrab Server (127.0.0.1:8090)</option>
-      </select>
-      <input type="text" id="local-url" value="http://127.0.0.1:8090" style="display:none;width:190px;padding:8px 10px;font-size:0.84rem" />
     </div>
 
     <div id="status-msg" class="status-msg"></div>
@@ -288,19 +281,6 @@
       <button class="btn-sec" style="padding:4px 10px;font-size:0.78rem" onclick="clearHistory()">Clear</button>
     </div>
     <div id="history-list"></div>
-  </section>
-
-  <section class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div>
-        <strong>Prefer CLI / Unlimited Local Engine?</strong>
-        <div style="font-size:0.84rem;color:var(--muted)">Run locally with <code>yt-dlp</code> for 1,000+ sites, playlists &amp; batch downloads:</div>
-      </div>
-    </div>
-    <pre>git clone https://github.com/ishant-sec/unigrab.git
-cd unigrab
-pip install -e .
-python -m unigrab desktop --port 8090</pre>
   </section>
 </main>
 
@@ -317,11 +297,6 @@ function toggleTheme() {
   const dark = root.getAttribute('data-theme') === 'dark';
   root.setAttribute('data-theme', dark ? 'light' : 'dark');
   document.getElementById('theme-btn').textContent = dark ? '🌙 Dark' : '☀️ White';
-}
-
-function toggleLocalInput() {
-  const mode = document.getElementById('engine-sel').value;
-  document.getElementById('local-url').style.display = mode === 'local' ? 'inline-block' : 'none';
 }
 
 async function pasteUrl() {
@@ -452,7 +427,7 @@ async function startDownload() {
     }
   } else {
     statusEl.className = 'status-msg err';
-    statusEl.textContent = `Could not fetch link right now (${lastErr || 'mirror busy'}). Please try again or pick another quality.`;
+    statusEl.textContent = 'Server is busy right now — please try again in a few seconds or switch quality.';
   }
 
   btn.disabled = false;
