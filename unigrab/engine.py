@@ -16,7 +16,7 @@ def detect_platform(url: str) -> str:
     host = urllib.parse.urlparse(url.strip()).netloc.lower()
     if any(x in host for x in ("youtube.com", "youtu.be")):
         return "YouTube"
-    if "instagram.com" in host:
+    if "instagram.com" in host or "instagr.am" in host:
         return "Instagram"
     if any(x in host for x in ("facebook.com", "fb.watch", "fb.com")):
         return "Facebook"
@@ -88,6 +88,12 @@ def _default_extractor(url: str, cookies_browser: str = "") -> Dict[str, Any]:
         "no_warnings": True,
         "noplaylist": True,
         "skip_download": True,
+        "http_headers": {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            )
+        },
     }
     if cookies_browser:
         opts["cookiesfrombrowser"] = (cookies_browser,)

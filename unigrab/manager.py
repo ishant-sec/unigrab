@@ -244,7 +244,11 @@ class DownloadManager:
                 job.status = "downloading"
                 job.error = ""
             try:
-                if job.mode in ("image", "file"):
+                is_direct_img = job.mode == "image" and any(
+                    urllib.parse.urlparse(job.url).path.lower().endswith(ext)
+                    for ext in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".svg")
+                )
+                if job.mode == "file" or is_direct_img:
                     self._download_direct_file(job)
                 else:
                     self._download_ytdlp(job)
@@ -388,6 +392,12 @@ class DownloadManager:
             "retries": 5,
             "fragment_retries": 5,
             "cachedir": False,
+            "http_headers": {
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                )
+            },
         }
         if self.cookies_browser:
             ydl_opts["cookiesfrombrowser"] = (self.cookies_browser,)

@@ -96,6 +96,51 @@ async function enqueueUrl(url, mode, quality) {
   return res.json();
 }
 
+const PLATFORM_META = {
+  all: {
+    placeholder: 'https://www.youtube.com/watch?v=...\nhttps://www.instagram.com/reel/...\nhttps://www.facebook.com/watch/?v=...',
+    hint: 'Supports YouTube, Instagram Reels/Posts, Facebook Videos/Reels, Dailymotion, X, and Direct Files.',
+    mode: 'video',
+  },
+  youtube: {
+    placeholder: 'https://www.youtube.com/watch?v=...\nhttps://youtu.be/...',
+    hint: 'YouTube Video, Shorts, Audio (MP3), or Playlist. If YouTube asks for sign-in, choose Browser Cookies in Settings.',
+    mode: 'video',
+  },
+  instagram: {
+    placeholder: 'https://www.instagram.com/reel/...\nhttps://www.instagram.com/p/...',
+    hint: 'Instagram Downloader: Supports Reels, Videos, and Posts. For private/restricted IG content, set Browser Cookies in Settings.',
+    mode: 'video',
+  },
+  facebook: {
+    placeholder: 'https://www.facebook.com/watch/?v=...\nhttps://www.facebook.com/reel/...\nhttps://fb.watch/...',
+    hint: 'Facebook Downloader: Supports FB Videos, Reels, and fb.watch links. For private/group videos, set Browser Cookies in Settings.',
+    mode: 'video',
+  },
+  social: {
+    placeholder: 'https://www.dailymotion.com/video/...\nhttps://x.com/user/status/...',
+    hint: 'Supports Dailymotion, X / Twitter, Reddit, Vimeo, TikTok, and Twitch clips.',
+    mode: 'video',
+  },
+  direct: {
+    placeholder: 'https://example.com/sample.mp4\nhttps://example.com/archive.zip',
+    hint: 'Direct File & Image Downloader with Resume support.',
+    mode: 'file',
+  },
+};
+
+function selectPlatform(key, btn) {
+  document.querySelectorAll('.platform-chip').forEach(el => el.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const meta = PLATFORM_META[key] || PLATFORM_META.all;
+  const input = document.getElementById('url-input');
+  const hint = document.getElementById('platform-hint');
+  const modeSel = document.getElementById('mode-sel');
+  if (input) input.placeholder = meta.placeholder;
+  if (hint) hint.textContent = meta.hint;
+  if (modeSel && meta.mode) modeSel.value = meta.mode;
+}
+
 async function startBatchDownload() {
   const raw = document.getElementById('url-input').value.trim();
   const urls = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);

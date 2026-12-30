@@ -29,10 +29,20 @@
         <span class="pill">🔒 SSRF Protected</span>
       </div>
 
+      <div class="platform-tabs" id="platform-tabs">
+        <button type="button" class="platform-chip active" onclick="selectPlatform('all', this)">🌐 All-in-One</button>
+        <button type="button" class="platform-chip" onclick="selectPlatform('youtube', this)">▶ YouTube</button>
+        <button type="button" class="platform-chip" onclick="selectPlatform('instagram', this)">📸 Instagram (IG)</button>
+        <button type="button" class="platform-chip" onclick="selectPlatform('facebook', this)">📘 Facebook (FB)</button>
+        <button type="button" class="platform-chip" onclick="selectPlatform('social', this)">🎬 Dailymotion / X</button>
+        <button type="button" class="platform-chip" onclick="selectPlatform('direct', this)">📦 Direct File / Image</button>
+      </div>
+      <div id="platform-hint" class="platform-hint">Supports YouTube, Instagram Reels/Posts, Facebook Videos/Reels, Dailymotion, X, and Direct Files.</div>
+
       <div class="url-box">
         <div>
           <label class="field-lbl" for="url-input">Paste URL (or multiple URLs, one per line for batch download)</label>
-          <textarea id="url-input" placeholder="https://www.youtube.com/watch?v=...&#10;https://example.com/file.zip"></textarea>
+          <textarea id="url-input" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.instagram.com/reel/...&#10;https://www.facebook.com/watch/?v=..."></textarea>
         </div>
 
         <div class="controls-grid">
@@ -84,7 +94,7 @@
           <input type="number" id="cfg-size" min="10" max="20480" value="2048" />
         </div>
         <div>
-          <label class="field-lbl" for="cfg-cookies">Browser Cookies (YouTube Sign-In)</label>
+          <label class="field-lbl" for="cfg-cookies">Browser Cookies (YouTube / IG / FB)</label>
           <select id="cfg-cookies">
             <option value="">None (Default)</option>
             <option value="chrome">Chrome</option>
