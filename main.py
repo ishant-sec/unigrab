@@ -1,4 +1,4 @@
-"""LocalDrop Pro entry point."""
+"""UniGrab entry point."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def _lan_ip() -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="LocalDrop Pro — Local Download Engine")
+    parser = argparse.ArgumentParser(description="UniGrab — Local Download Engine")
     parser.add_argument("--port", type=int, default=8000, help="Port to listen on (default: 8000)")
     parser.add_argument("--lan", action="store_true", help="Enable LAN access (requires PIN auth)")
     args = parser.parse_args()
@@ -33,7 +33,7 @@ def main() -> None:
     lan_on = cfg_store.settings.lan_access
     host = "0.0.0.0" if lan_on else "127.0.0.1"
 
-    print("LocalDrop Pro Engine Started ✅")
+    print("UniGrab Engine Started ✅")
     print(f"Local URL   : http://127.0.0.1:{args.port}")
     if lan_on:
         print(f"Network URL : http://{_lan_ip()}:{args.port}")

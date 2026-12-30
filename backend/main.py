@@ -1,4 +1,4 @@
-"""FastAPI local REST API, SSE real-time stream, and security middleware for LocalDrop Pro."""
+"""FastAPI local REST API, SSE real-time stream, and security middleware for UniGrab."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def create_app(
     sec = SecurityContext()
     limiter = RateLimiter(max_requests=180, window_seconds=60)
 
-    app = FastAPI(title="LocalDrop Pro", version="1.0.0", docs_url=None, redoc_url=None)
+    app = FastAPI(title="UniGrab", version="1.0.0", docs_url=None, redoc_url=None)
     app.state.manager = mgr
     app.state.security = sec
     app.state.settings_store = cfg_store
@@ -103,7 +103,7 @@ def create_app(
         authed = (not is_remote) or sec.verify_session(request.cookies.get("ldp_session"))
         return {
             "ok": True,
-            "engine": "LocalDrop Pro",
+            "engine": "UniGrab",
             "host": "0.0.0.0" if lan_on else "127.0.0.1",
             "lan_access": lan_on,
             "auth_required": is_remote and not authed,
@@ -264,12 +264,12 @@ def create_app(
             return PlainTextResponse(
                 hist_store.export_csv(),
                 media_type="text/csv",
-                headers={"Content-Disposition": 'attachment; filename="localdrop_history.csv"'},
+                headers={"Content-Disposition": 'attachment; filename="unigrab_history.csv"'},
             )
         return PlainTextResponse(
             hist_store.export_json(),
             media_type="application/json",
-            headers={"Content-Disposition": 'attachment; filename="localdrop_history.json"'},
+            headers={"Content-Disposition": 'attachment; filename="unigrab_history.json"'},
         )
 
     @app.get("/api/settings")

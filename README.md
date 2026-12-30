@@ -1,11 +1,11 @@
-# LocalDrop Pro — All-in-One Local Downloader
+# UniGrab — All-in-One Local Downloader
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Security: Localhost-Only](https://img.shields.io/badge/Security-Localhost--Only-blue.svg)](SECURITY.md)
 
-**LocalDrop Pro** is a self-hosted, open-source download manager powered by a local **FastAPI + Uvicorn** Python engine (`http://127.0.0.1:8000`) and a modern **Dark/Light SaaS browser dashboard**.
+**UniGrab** is a self-hosted, open-source download manager powered by a local **FastAPI + Uvicorn** Python engine (`http://127.0.0.1:8000`) and a modern **Dark/Light SaaS browser dashboard**.
 
 No cloud hosting, external database, paid API, or user account is required — every download, queue item, file, and SQLite history record stays on your own machine.
 
@@ -21,7 +21,7 @@ python3 main.py
 ```
 
 Or use the one-click launchers:
-- **Windows**: Double-click `LocalDropPro.bat`
+- **Windows**: Double-click `UniGrab.bat`
 - **Linux / macOS**: Run `./launch.sh`
 
 Then open **`http://127.0.0.1:8000`** in your browser.
@@ -38,7 +38,7 @@ Then open **`http://127.0.0.1:8000`** in your browser.
   - Real-time progress via **Server-Sent Events (SSE)**, configurable concurrency, automatic retries, bandwidth speed limit, pause/resume/cancel/retry.
 - **File & History Management**:
   - Auto-organized folders (`Videos/`, `Audio/`, `Images/`, `Documents/`), safe filename sanitization, collision handling, storage statistics.
-  - Persistent **SQLite** history (`~/.localdrop-pro/history.db`) with search, filter, sort, retention pruning, and **JSON/CSV export**.
+  - Persistent **SQLite** history (`~/.unigrab/history.db`) with search, filter, sort, retention pruning, and **JSON/CSV export**.
 - **Security**:
   - Binds to `127.0.0.1` by default (LAN mode disabled by default and requires PIN session auth).
   - SSRF protection (blocks `http`/`https` non-public targets, localhost, private/reserved IPs, and DNS rebinding).

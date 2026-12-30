@@ -11,7 +11,7 @@ from backend.main import create_app
 from backend.security import safe_output_path, sanitize_filename, validate_public_url
 
 
-class TestLocalDropPro(unittest.TestCase):
+class TestUniGrab(unittest.TestCase):
     def test_ssrf_protection(self):
         self.assertFalse(validate_public_url("not-a-url")[0])
         self.assertFalse(validate_public_url("file:///etc/passwd")[0])
@@ -106,7 +106,7 @@ class TestLocalDropPro(unittest.TestCase):
 
             r_idx = client.get("/")
             self.assertEqual(r_idx.status_code, 200)
-            self.assertIn("LocalDrop Pro", r_idx.text)
+            self.assertIn("UniGrab", r_idx.text)
 
             r_health = client.get("/api/health")
             self.assertEqual(r_health.status_code, 200)

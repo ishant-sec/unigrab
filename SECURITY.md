@@ -1,7 +1,7 @@
 # Security Policy
 
 ## Localhost-First Architecture
-- LocalDrop Pro binds to `127.0.0.1:8000` by default.
+- UniGrab binds to `127.0.0.1:8000` by default.
 - LAN access is disabled by default and requires PIN-based `HttpOnly` session authentication when enabled.
 
 ## Built-in Protections

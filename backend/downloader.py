@@ -486,7 +486,7 @@ class DownloadManager:
         dest = safe_output_path(Path(cfg.download_dir), raw_name, category=item.mode, auto_organize=cfg.auto_organize)
         part = dest.with_suffix(dest.suffix + ".part")
         existing = part.stat().st_size if part.exists() else 0
-        headers = {"User-Agent": "LocalDropPro/1.0"}
+        headers = {"User-Agent": "UniGrab/1.0"}
         if existing > 0:
             headers["Range"] = f"bytes={existing}-"
 
@@ -635,7 +635,7 @@ class DownloadManager:
             ydl_opts["ratelimit"] = cfg.speed_limit_kbps * 1024
         cookie_path = cfg.cookies_file
         if not cookie_path:
-            for candidate in (Path.cwd() / "cookies.txt", Path.home() / ".localdrop-pro" / "cookies.txt"):
+            for candidate in (Path.cwd() / "cookies.txt", Path.home() / ".unigrab" / "cookies.txt"):
                 if candidate.is_file():
                     cookie_path = str(candidate)
                     break

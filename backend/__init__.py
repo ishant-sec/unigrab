@@ -1,1 +1,1 @@
-"""LocalDrop Pro backend package."""
+"""UniGrab backend package."""

@@ -10,8 +10,8 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
-DATA_DIR = Path.home() / ".localdrop-pro"
-DEFAULT_DOWNLOAD_DIR = (Path.home() / "Downloads" / "LocalDropPro").resolve()
+DATA_DIR = Path.home() / ".unigrab"
+DEFAULT_DOWNLOAD_DIR = (Path.home() / "Downloads" / "UniGrab").resolve()
 ALLOWED_BROWSERS = {"", "chrome", "edge", "firefox", "brave", "opera"}
 
 
