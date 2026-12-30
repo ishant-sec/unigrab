@@ -1,13 +1,18 @@
-# UniGrab — All-in-One Video & Audio Downloader
+# UniGrab — Self-Hosted Local Media Downloader
 
-Paste any link from **YouTube, Instagram, Facebook, Dailymotion, TikTok, X (Twitter), Reddit, Vimeo, SoundCloud**, and **1,000+ supported sites** to inspect available formats (`1080p`, `720p`, `480p`, `MP3 / M4A`) and download in 1 click — **unlimited & 100% local**.
+**UniGrab** is a fast, secure, self-hosted **All-in-One Media Downloader** that runs locally on your own PC (`http://127.0.0.1:8000`) with a modern Dark/Light Web Dashboard and CLI.
+
+No cloud server, no API keys, no rate limits — downloads are processed locally and saved directly to your PC.
 
 ## Features
-- **Universal Link Support:** Works across YouTube, Instagram Reels/Posts, Facebook Videos, Dailymotion, TikTok, X/Twitter, Reddit, SoundCloud & 1,000+ sites (powered by `yt-dlp`).
-- **Format Picker:** Preview title, thumbnail, duration, uploader, and choose exact video quality or Audio-only (`MP3 / M4A`).
-- **Web Dashboard + CLI:** Run as a sleek local web app (`http://127.0.0.1:8090/`) or directly from terminal.
-- **Cross-Platform:** Works on **Windows**, **macOS**, and **Linux** (`UniGrab.bat` / `launch.sh`).
-- **Recent History:** Saves your recently inspected links locally in your browser.
+- **All-in-One Downloads:** Video (`360p` / `480p` / `720p` / `1080p` / `4K`), Audio (`MP3`), Images, Direct Files, Playlists, and Batch URLs.
+- **Live Download Manager:** Real-time progress bar, download speed (`MB/s`), ETA, **Pause / Resume**, **Cancel**, **Retry**, and local Download History.
+- **Modern Web UI:** Dark & Light themes, mobile-responsive layout, and configurable Download Folder / Max File Size.
+- **1,000+ Platforms:** YouTube, Instagram, Facebook, Dailymotion, TikTok, X (Twitter), Reddit, SoundCloud, Google Drive direct links, and direct media URLs.
+- **Security Built-In:**
+  - Localhost-only (`127.0.0.1:8000`) by default (`--lan` required for Wi-Fi access).
+  - SSRF protection (blocks `localhost`, private/loopback/link-local IPs & unsafe schemes).
+  - Path traversal protection, filename sanitization, non-overwriting saves, CSRF token & Host header validation.
 
 ## Quick Start
 
@@ -15,8 +20,8 @@ Paste any link from **YouTube, Instagram, Facebook, Dailymotion, TikTok, X (Twit
 ```powershell
 git clone https://github.com/ishant-sec/unigrab.git
 cd unigrab
-pip install -e .
-python -m unigrab desktop --port 8090
+pip install -r requirements.txt
+python main.py
 ```
 *(Or simply double-click **`UniGrab.bat`**!)*
 
@@ -24,21 +29,22 @@ python -m unigrab desktop --port 8090
 ```bash
 git clone https://github.com/ishant-sec/unigrab.git
 cd unigrab
-pip3 install -e .
-python3 -m unigrab desktop --port 8090
+pip3 install -r requirements.txt
+python3 main.py
+```
+
+When started, your terminal displays:
+```text
+Local Engine Started ✅
+Local URL   : http://127.0.0.1:8000
+Save Folder : /path/to/unigrab/downloads
 ```
 
 ## CLI Commands
 ```bash
-python -m unigrab desktop --port 8090             # Start Web UI & open browser
-python -m unigrab serve --port 8090               # Start Web server only
+python main.py                                    # Start Local Engine & open http://127.0.0.1:8000
+python -m unigrab serve --port 8000               # Start server only (localhost)
+python -m unigrab serve --port 8000 --lan         # Share on local Wi-Fi
 python -m unigrab inspect "https://..."           # List available video/audio formats
-python -m unigrab download "https://..."          # Download best video
-python -m unigrab download "https://..." --audio  # Download audio only
+python -m unigrab download "https://..." --audio  # Download MP3 audio via CLI
 ```
-
-## Optional (`ffmpeg`)
-For merging 1080p/4K adaptive streams and converting audio to `.mp3`, install `ffmpeg`:
-- **Windows:** `winget install Gyan.FFmpeg`
-- **macOS:** `brew install ffmpeg`
-- **Ubuntu/Debian:** `sudo apt install ffmpeg`

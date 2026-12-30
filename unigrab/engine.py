@@ -98,9 +98,12 @@ def inspect_url(
     url: str,
     extractor: Optional[Callable[[str], Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    clean_url = url.strip()
-    if not clean_url or not re.match(r"^https?://", clean_url, re.I):
-        return {"ok": False, "error": "Please enter a valid http:// or https:// media URL."}
+    from .security import validate_public_url
+
+    ok_url, msg_or_url = validate_public_url(url)
+    if not ok_url:
+        return {"ok": False, "error": msg_or_url}
+    clean_url = msg_or_url
 
     try:
         info = (extractor or _default_extractor)(clean_url)

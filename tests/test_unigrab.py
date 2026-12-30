@@ -1,5 +1,10 @@
+import tempfile
 import unittest
+from pathlib import Path
+
 from unigrab.engine import detect_platform, inspect_url
+from unigrab.manager import DownloadManager
+from unigrab.security import safe_output_path, sanitize_filename, validate_public_url
 from unigrab.server import DASHBOARD_HTML
 
 
@@ -12,9 +17,31 @@ class TestUniGrab(unittest.TestCase):
         self.assertEqual(detect_platform("https://www.dailymotion.com/video/x8abc"), "Dailymotion")
         self.assertEqual(detect_platform("https://x.com/user/status/123"), "X / Twitter")
 
-    def test_inspect_url_validation(self):
-        bad = inspect_url("not-a-url")
-        self.assertFalse(bad["ok"])
+    def test_ssrf_and_url_validation(self):
+        self.assertFalse(validate_public_url("not-a-url")[0])
+        self.assertFalse(validate_public_url("file:///etc/passwd")[0])
+        self.assertFalse(validate_public_url("javascript:alert(1)")[0])
+        self.assertFalse(validate_public_url("http://127.0.0.1:8000/secret")[0])
+        self.assertFalse(validate_public_url("http://localhost/admin")[0])
+        self.assertFalse(validate_public_url("http://192.168.1.10/test")[0])
+        self.assertFalse(validate_public_url("http://169.254.169.254/latest/meta-data/")[0])
+        self.assertFalse(
+            validate_public_url("https://evil.example/video.mp4", resolver=lambda h: ["10.0.0.5"])[0]
+        )
+        self.assertTrue(
+            validate_public_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ", resolver=lambda h: ["142.250.190.78"])[0]
+        )
+
+    def test_safe_output_path_and_no_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            p1 = safe_output_path(base, "../../etc/passwd")
+            self.assertEqual(p1.parent, base.resolve())
+            p1.write_text("first", encoding="utf-8")
+            p2 = safe_output_path(base, "../../etc/passwd")
+            self.assertNotEqual(p1, p2)
+            self.assertIn("(1)", p2.name)
+            self.assertEqual(sanitize_filename("a/b:c*d?.mp4"), "a_b_c_d_.mp4")
 
     def test_inspect_url_formats(self):
         def fake_extractor(url):
@@ -37,10 +64,18 @@ class TestUniGrab(unittest.TestCase):
         self.assertTrue(any(f["audio_only"] for f in res["formats"]))
         self.assertTrue(any(f["quality"] == "720p" for f in res["formats"]))
 
-    def test_dashboard_html_present(self):
+    def test_manager_blocks_ssrf_and_updates_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mgr = DownloadManager(download_dir=Path(tmp) / "dl", history_path=Path(tmp) / "hist.json")
+            bad = mgr.enqueue("http://127.0.0.1:8000/test.mp4")
+            self.assertFalse(bad["ok"])
+            cfg = mgr.update_settings(max_file_size_mb=512)
+            self.assertEqual(cfg["max_file_size_mb"], 512)
+
+    def test_web_assets_present(self):
         self.assertIn("UniGrab", DASHBOARD_HTML)
-        self.assertIn("/api/inspect", DASHBOARD_HTML)
-        self.assertIn("/api/download", DASHBOARD_HTML)
+        self.assertTrue((Path(__file__).resolve().parent.parent / "web" / "style.css").exists())
+        self.assertTrue((Path(__file__).resolve().parent.parent / "web" / "script.js").exists())
 
 
 if __name__ == "__main__":

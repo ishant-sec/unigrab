@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UniGrab — Local Media Downloader</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot-live"></span>
+      <span>UniGrab</span>
+      <span class="pill" id="engine-status">Local Engine</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-sm" id="settings-toggle-btn" onclick="toggleSettings()">⚙ Settings</button>
+      <button class="btn-sm" id="theme-btn" onclick="toggleTheme()">☀️ Light</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h1 class="card-title">All-in-One Local Downloader</h1>
+          <div class="job-meta">YouTube, Instagram, Facebook, Dailymotion, Direct Videos, Images, Files &amp; Playlists — saved directly to your PC.</div>
+        </div>
+        <span class="pill">🔒 SSRF Protected</span>
+      </div>
+
+      <div class="url-box">
+        <div>
+          <label class="field-lbl" for="url-input">Paste URL (or multiple URLs, one per line for batch download)</label>
+          <textarea id="url-input" placeholder="https://www.youtube.com/watch?v=...&#10;https://example.com/file.zip"></textarea>
+        </div>
+
+        <div class="controls-grid">
+          <div>
+            <label class="field-lbl" for="mode-sel">Type</label>
+            <select id="mode-sel">
+              <option value="video" selected>🎬 Video (MP4)</option>
+              <option value="audio">🎵 Audio (MP3)</option>
+              <option value="image">🖼️ Image</option>
+              <option value="file">📦 Direct File</option>
+              <option value="playlist">📑 Playlist</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="quality-sel">Quality</label>
+            <select id="quality-sel">
+              <option value="360">360p</option>
+              <option value="480">480p</option>
+              <option value="720" selected>720p HD</option>
+              <option value="1080">1080p Full HD</option>
+              <option value="2160">4K (2160p)</option>
+              <option value="best">Best Available</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" onclick="pasteFromClipboard()">📋 Paste</button>
+            <button type="button" onclick="inspectUrl()">🔍 Check Formats</button>
+            <button type="button" class="btn-primary" id="dl-btn" onclick="startBatchDownload()">⬇ Download</button>
+          </div>
+        </div>
+
+        <div id="status-line" class="status-line"></div>
+        <div id="formats-area"></div>
+      </div>
+    </section>
+
+    <section class="card" id="settings-card" style="display:none">
+      <div class="card-head">
+        <h2 class="card-title">⚙ Engine Settings</h2>
+        <button class="btn-sm" onclick="toggleSettings()">Close</button>
+      </div>
+      <div class="controls-grid">
+        <div>
+          <label class="field-lbl" for="cfg-dir">Download Folder</label>
+          <input type="text" id="cfg-dir" placeholder="./downloads" />
+        </div>
+        <div>
+          <label class="field-lbl" for="cfg-size">Max File Size (MB)</label>
+          <input type="number" id="cfg-size" min="10" max="20480" value="2048" />
+        </div>
+        <div>
+          <button type="button" class="btn-primary" onclick="saveSettings()">Save Settings</button>
+        </div>
+      </div>
+      <div id="settings-msg" class="status-line" style="margin-top:8px"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Download Queue &amp; History</h2>
+        <div class="btn-row">
+          <button class="btn-sm" onclick="refreshJobs()">↻ Refresh</button>
+          <button class="btn-sm btn-danger" onclick="clearHistory()">Clear History</button>
+        </div>
+      </div>
+      <div id="queue-list" class="queue-list">
+        <div class="job-meta">No downloads yet. Paste a link above and click Download!</div>
+      </div>
+    </section>
+  </main>
+
+  <script>window.__UNIGRAB_TOKEN__ = "__CSRF_TOKEN__";</script>
+  <script src="/script.js"></script>
+</body>
+</html>

@@ -27,16 +27,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(dest="command", required=True)
 
-    default_port = int(os.environ.get("PORT", "8090"))
+    default_port = int(os.environ.get("PORT", "8000"))
     default_host = "0.0.0.0" if "PORT" in os.environ else "127.0.0.1"
 
     p_srv = sub.add_parser("serve", help="Start the UniGrab Web Downloader server")
-    p_srv.add_argument("--host", default=default_host, help="Bind host")
-    p_srv.add_argument("--port", type=int, default=default_port, help="Bind port")
+    p_srv.add_argument("--host", default=default_host, help="Bind host (default: 127.0.0.1)")
+    p_srv.add_argument("--port", type=int, default=default_port, help="Bind port (default: 8000)")
+    p_srv.add_argument("--lan", action="store_true", help="Allow LAN access on your local Wi-Fi")
 
     p_desk = sub.add_parser("desktop", help="Start UniGrab and open the Web UI in your browser")
     p_desk.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
-    p_desk.add_argument("--port", type=int, default=8090, help="Bind port (default: 8090)")
+    p_desk.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
+    p_desk.add_argument("--lan", action="store_true", help="Allow LAN access on your local Wi-Fi")
 
     p_insp = sub.add_parser("inspect", help="Inspect a media URL and list available download qualities")
     p_insp.add_argument("url", help="Video/Audio URL")
@@ -55,11 +57,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "serve":
-        run_server(host=args.host, port=args.port)
+        run_server(host=args.host, port=args.port, lan=args.lan)
     elif args.command == "desktop":
         url = f"http://{args.host}:{args.port}/"
         threading.Thread(target=_open_browser, args=(url,), daemon=True).start()
-        run_server(host=args.host, port=args.port)
+        run_server(host=args.host, port=args.port, lan=args.lan)
     elif args.command == "inspect":
         res = inspect_url(args.url)
         print(json.dumps(res, indent=2))
