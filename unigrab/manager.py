@@ -372,6 +372,9 @@ class DownloadManager:
             "outtmpl": str(out_dir / "%(title).100s.%(ext)s"),
             "progress_hooks": [hook],
             "max_filesize": self.max_file_size_mb * 1024 * 1024,
+            "retries": 5,
+            "fragment_retries": 5,
+            "cachedir": False,
         }
         if job.mode == "audio":
             ydl_opts["format"] = "bestaudio/best"
@@ -384,17 +387,27 @@ class DownloadManager:
             if has_ffmpeg:
                 ydl_opts["merge_output_format"] = "mp4"
 
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(job.url, download=True)
-            title = sanitize_filename(str((info or {}).get("title") or "video"))
-            files = sorted(out_dir.glob("*"), key=lambda p: p.stat().st_mtime, reverse=True)
-            fpath = str(files[0]) if files else ""
-            fname = files[0].name if files else f"{title}.mp4"
-            with self._lock:
-                job.title = str((info or {}).get("title") or title)
-                job.status = "completed"
-                job.progress = 100.0
-                job.speed = "Done"
-                job.eta = "0s"
-                job.filepath = fpath
-                job.filename = fname
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(job.url, download=True)
+        except Exception as exc:
+            if "403" in str(exc) or "Forbidden" in str(exc):
+                fallback_opts = dict(ydl_opts)
+                fallback_opts["extractor_args"] = {"youtube": {"player_client": ["android_vr", "tv", "web"]}}
+                with yt_dlp.YoutubeDL(fallback_opts) as ydl:
+                    info = ydl.extract_info(job.url, download=True)
+            else:
+                raise
+
+        title = sanitize_filename(str((info or {}).get("title") or "video"))
+        files = sorted(out_dir.glob("*"), key=lambda p: p.stat().st_mtime, reverse=True)
+        fpath = str(files[0]) if files else ""
+        fname = files[0].name if files else f"{title}.mp4"
+        with self._lock:
+            job.title = str((info or {}).get("title") or title)
+            job.status = "completed"
+            job.progress = 100.0
+            job.speed = "Done"
+            job.eta = "0s"
+            job.filepath = fpath
+            job.filename = fname
