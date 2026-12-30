@@ -26,6 +26,12 @@ Or use the one-click launchers:
 
 Then open **`http://127.0.0.1:8000`** in your browser.
 
+> **Important (YouTube Sign-In / Bot Check):**  
+> If YouTube asks to sign in, **use Firefox only** for Browser Cookies:  
+> 1. Sign into YouTube in **Firefox**.  
+> 2. In UniGrab **Settings → Browser Cookies**, select **Firefox** and click **Save Settings**.  
+> *(Chrome and Edge lock their cookie database on Windows while open; Firefox works seamlessly without closing the browser.)*
+
 ---
 
 ## Features
