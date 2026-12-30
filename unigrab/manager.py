@@ -83,6 +83,7 @@ class DownloadManager:
         self.max_concurrent = max(1, min(6, max_concurrent))
         self.max_file_size_mb = max(10, max_file_size_mb)
         self.cookies_browser: str = ""
+        self.cookies_file: str = ""
         self._sem = threading.Semaphore(self.max_concurrent)
         self._lock = threading.Lock()
         self._jobs: Dict[str, DownloadJob] = {}
@@ -113,6 +114,7 @@ class DownloadManager:
             "max_concurrent": self.max_concurrent,
             "max_file_size_mb": self.max_file_size_mb,
             "cookies_browser": self.cookies_browser,
+            "cookies_file": self.cookies_file,
         }
 
     def update_settings(
@@ -120,6 +122,7 @@ class DownloadManager:
         download_dir: Optional[str] = None,
         max_file_size_mb: Optional[int] = None,
         cookies_browser: Optional[str] = None,
+        cookies_file: Optional[str] = None,
     ) -> Dict[str, Any]:
         allowed_browsers = {"", "chrome", "edge", "firefox", "brave", "opera"}
         with self._lock:
@@ -134,6 +137,15 @@ class DownloadManager:
                 if b not in allowed_browsers:
                     raise ValueError(f"Unsupported browser for cookies: {cookies_browser}")
                 self.cookies_browser = b
+            if cookies_file is not None:
+                cf = str(cookies_file).strip().strip('"').strip("'")
+                if cf:
+                    cp = Path(cf).expanduser().resolve()
+                    if not cp.is_file():
+                        raise ValueError(f"Cookies file not found: {cf}")
+                    self.cookies_file = str(cp)
+                else:
+                    self.cookies_file = ""
         return self.get_settings()
 
     def list_jobs(self) -> List[DownloadJob]:
@@ -399,7 +411,9 @@ class DownloadManager:
                 )
             },
         }
-        if self.cookies_browser:
+        if self.cookies_file:
+            ydl_opts["cookiefile"] = self.cookies_file
+        elif self.cookies_browser:
             ydl_opts["cookiesfrombrowser"] = (self.cookies_browser,)
         if job.mode == "audio":
             ydl_opts["format"] = "bestaudio/best"

@@ -80,7 +80,7 @@ def check_dependencies() -> Dict[str, Any]:
     }
 
 
-def _default_extractor(url: str, cookies_browser: str = "") -> Dict[str, Any]:
+def _default_extractor(url: str, cookies_browser: str = "", cookies_file: str = "") -> Dict[str, Any]:
     import yt_dlp  # type: ignore
 
     opts: Dict[str, Any] = {
@@ -95,7 +95,9 @@ def _default_extractor(url: str, cookies_browser: str = "") -> Dict[str, Any]:
             )
         },
     }
-    if cookies_browser:
+    if cookies_file:
+        opts["cookiefile"] = cookies_file
+    elif cookies_browser:
         opts["cookiesfrombrowser"] = (cookies_browser,)
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False)
@@ -106,6 +108,7 @@ def inspect_url(
     url: str,
     extractor: Optional[Callable[[str], Dict[str, Any]]] = None,
     cookies_browser: str = "",
+    cookies_file: str = "",
 ) -> Dict[str, Any]:
     from .security import validate_public_url
 
@@ -115,7 +118,11 @@ def inspect_url(
     clean_url = msg_or_url
 
     try:
-        info = extractor(clean_url) if extractor else _default_extractor(clean_url, cookies_browser=cookies_browser)
+        info = (
+            extractor(clean_url)
+            if extractor
+            else _default_extractor(clean_url, cookies_browser=cookies_browser, cookies_file=cookies_file)
+        )
     except ImportError:
         return {
             "ok": False,

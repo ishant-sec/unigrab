@@ -145,7 +145,11 @@ def make_handler(manager: Optional[DownloadManager] = None, bind_host: str = "12
                 return
 
             if self.path == "/api/inspect":
-                res = inspect_url(str(payload.get("url") or ""), cookies_browser=mgr.cookies_browser)
+                res = inspect_url(
+                    str(payload.get("url") or ""),
+                    cookies_browser=mgr.cookies_browser,
+                    cookies_file=mgr.cookies_file,
+                )
                 self._send_json(200 if res.get("ok") else 400, res)
             elif self.path == "/api/jobs":
                 res = mgr.enqueue(
@@ -181,6 +185,7 @@ def make_handler(manager: Optional[DownloadManager] = None, bind_host: str = "12
                         download_dir=payload.get("download_dir"),
                         max_file_size_mb=payload.get("max_file_size_mb"),
                         cookies_browser=payload.get("cookies_browser"),
+                        cookies_file=payload.get("cookies_file"),
                     )
                     self._send_json(200, {"ok": True, "settings": settings})
                 except Exception as exc:
