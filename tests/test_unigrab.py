@@ -77,6 +77,39 @@ class TestUniGrab(unittest.TestCase):
         self.assertTrue((Path(__file__).resolve().parent.parent / "web" / "style.css").exists())
         self.assertTrue((Path(__file__).resolve().parent.parent / "web" / "script.js").exists())
 
+    def test_sqlite_history_and_duplicate_detection(self):
+        from unigrab.history import HistoryStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "history.db"
+            store = HistoryStore(db_path=db_path)
+            store.upsert_job({
+                "id": "job-1",
+                "url": "https://example.com/video.mp4",
+                "platform": "Direct",
+                "mode": "video",
+                "quality": "720",
+                "title": "Sample Video",
+                "status": "completed",
+                "progress": 100.0,
+                "speed": "0 B/s",
+                "eta": "0s",
+                "downloaded_bytes": 1024,
+                "total_bytes": 1024,
+                "filename": "video.mp4",
+                "filepath": str(Path(tmp) / "video.mp4"),
+                "error": "",
+                "created_at": 1700000000.0,
+            })
+            loaded = store.load_jobs()
+            self.assertEqual(len(loaded), 1)
+            self.assertEqual(loaded[0]["id"], "job-1")
+
+            mgr = DownloadManager(download_dir=Path(tmp) / "dl", history_path=db_path)
+            dup = mgr.enqueue("https://example.com/video.mp4", mode="video", quality="720", force=False)
+            self.assertFalse(dup["ok"])
+            self.assertTrue(dup.get("duplicate"))
+
 
 if __name__ == "__main__":
     unittest.main()

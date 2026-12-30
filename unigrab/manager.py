@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .engine import detect_platform
+from .history import HistoryStore
 from .security import safe_output_path, sanitize_filename, validate_public_url
 
 
@@ -75,7 +76,10 @@ class DownloadManager:
     ) -> None:
         self.download_dir = (download_dir or (Path.cwd() / "downloads")).resolve()
         self.download_dir.mkdir(parents=True, exist_ok=True)
-        self.history_path = history_path or (Path.home() / ".unigrab" / "history.json")
+        db_path = history_path if (history_path and str(history_path).endswith(".db")) else (Path.home() / ".unigrab" / "history.db")
+        if history_path and not str(history_path).endswith(".db"):
+            db_path = history_path.with_suffix(".db")
+        self.history = HistoryStore(db_path=db_path)
         self.max_concurrent = max(1, min(6, max_concurrent))
         self.max_file_size_mb = max(10, max_file_size_mb)
         self._sem = threading.Semaphore(self.max_concurrent)
@@ -86,25 +90,19 @@ class DownloadManager:
         self._load_history()
 
     def _load_history(self) -> None:
-        if not self.history_path.exists():
-            return
         try:
-            items = json.loads(self.history_path.read_text(encoding="utf-8"))
-            if isinstance(items, list):
-                for raw in items[:50]:
-                    if isinstance(raw, dict) and raw.get("id"):
-                        job = DownloadJob(**{k: v for k, v in raw.items() if k in DownloadJob.__dataclass_fields__})
-                        if job.status in ("queued", "downloading", "paused"):
-                            job.status = "canceled"
-                        self._jobs[job.id] = job
+            for raw in self.history.load_jobs(limit=50):
+                job = DownloadJob(**{k: v for k, v in raw.items() if k in DownloadJob.__dataclass_fields__})
+                if job.status in ("queued", "downloading", "paused"):
+                    job.status = "canceled"
+                self._jobs[job.id] = job
         except Exception:
             pass
 
     def _save_history(self) -> None:
         try:
-            self.history_path.parent.mkdir(parents=True, exist_ok=True)
-            data = [j.to_dict() for j in self.list_jobs()[:50]]
-            self.history_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            for j in self.list_jobs()[:50]:
+                self.history.upsert_job(j.to_dict())
         except Exception:
             pass
 
@@ -137,15 +135,31 @@ class DownloadManager:
         with self._lock:
             active = {jid: j for jid, j in self._jobs.items() if j.status in ("queued", "downloading", "paused")}
             self._jobs = active
-        self._save_history()
+        self.history.clear_inactive()
 
-    def enqueue(self, url: str, mode: str = "video", quality: str = "720") -> Dict[str, Any]:
+    def enqueue(self, url: str, mode: str = "video", quality: str = "720", force: bool = False) -> Dict[str, Any]:
         ok, msg = validate_public_url(url)
         if not ok:
             return {"ok": False, "error": msg}
 
         clean_mode = mode if mode in ("video", "audio", "image", "file", "playlist") else "video"
         clean_q = quality if quality in ("360", "480", "720", "1080", "2160", "best") else "720"
+
+        if not force:
+            with self._lock:
+                for existing in self._jobs.values():
+                    if (
+                        existing.url == msg
+                        and existing.mode == clean_mode
+                        and existing.quality == clean_q
+                        and existing.status in ("queued", "downloading", "paused", "completed")
+                    ):
+                        return {
+                            "ok": False,
+                            "duplicate": True,
+                            "error": f"Duplicate download detected (already {existing.status}: {existing.filename or existing.title}).",
+                        }
+
         jid = uuid.uuid4().hex[:10]
         job = DownloadJob(
             id=jid,
