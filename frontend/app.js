@@ -1,0 +1,325 @@
+const PLATFORM_META = {
+  all: { placeholder: 'https://www.youtube.com/watch?v=...\nhttps://www.instagram.com/reel/...', hint: 'Paste one or more URLs (one per line for batch download).', mode: 'video' },
+  youtube: { placeholder: 'https://www.youtube.com/watch?v=...\nhttps://youtu.be/...', hint: 'YouTube videos, Shorts, MP3 audio, subtitles, or playlists.', mode: 'video' },
+  instagram: { placeholder: 'https://www.instagram.com/reel/...\nhttps://www.instagram.com/p/...', hint: 'Instagram Reels, videos, and posts.', mode: 'video' },
+  facebook: { placeholder: 'https://www.facebook.com/watch/?v=...\nhttps://fb.watch/...', hint: 'Facebook videos and Reels.', mode: 'video' },
+  social: { placeholder: 'https://x.com/user/status/...\nhttps://www.dailymotion.com/video/...', hint: 'X / Twitter media and Dailymotion videos.', mode: 'video' },
+  direct: { placeholder: 'https://example.com/archive.zip\nhttps://example.com/photo.jpg', hint: 'Direct HTTP/HTTPS files, images, audio, and documents.', mode: 'file' },
+};
+
+let allJobs = [];
+let lastInspected = null;
+let notificationsEnabled = true;
+
+function headers() {
+  return { 'Content-Type': 'application/json', 'X-CSRF-Token': window.__LDP_CSRF__ || '' };
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function fmtBytes(b) {
+  if (!b || b <= 0) return 'Unknown';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0; let v = Number(b);
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(1)} ${u[i]}`;
+}
+
+function toast(msg, type = 'ok') {
+  if (!notificationsEnabled) return;
+  const root = document.getElementById('toast-root');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function switchView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  const view = document.getElementById(`view-${name}`);
+  if (view) view.classList.add('active');
+  if (btn) btn.classList.add('active');
+  document.getElementById('sidebar').classList.remove('open');
+  if (name === 'history') loadHistory();
+  if (name === 'files') loadFiles();
+  if (name === 'stats') loadStats();
+}
+
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('ldp_theme', t);
+  document.getElementById('theme-btn').textContent = t === 'dark' ? '☀️ Light' : '🌙 Dark';
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+applyTheme(localStorage.getItem('ldp_theme') || 'dark');
+
+function selectPlatform(key, btn) {
+  document.querySelectorAll('.platform-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const m = PLATFORM_META[key] || PLATFORM_META.all;
+  document.getElementById('url-input').placeholder = m.placeholder;
+  document.getElementById('platform-hint').textContent = m.hint;
+  document.getElementById('mode-sel').value = m.mode;
+}
+
+function autoExpand(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(180, el.scrollHeight) + 'px';
+}
+
+async function pasteUrl() {
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (txt) {
+      const el = document.getElementById('url-input');
+      el.value = el.value ? `${el.value.trim()}\n${txt.trim()}` : txt.trim();
+      autoExpand(el);
+    }
+  } catch { toast('Clipboard permission denied; paste manually with Ctrl+V.', 'err'); }
+}
+
+function clearInput() {
+  const el = document.getElementById('url-input');
+  el.value = '';
+  el.style.height = 'auto';
+  document.getElementById('preview-area').innerHTML = '';
+  lastInspected = null;
+}
+
+async function inspectUrl() {
+  const raw = document.getElementById('url-input').value.trim();
+  const first = raw.split(/\r?\n/)[0]?.trim();
+  if (!first) { toast('Paste a URL first.', 'err'); return; }
+  const area = document.getElementById('preview-area');
+  area.innerHTML = '<div class="skeleton"></div>';
+  try {
+    const res = await fetch('/api/inspect', { method: 'POST', headers: headers(), body: JSON.stringify({ url: first }) });
+    const d = await res.json();
+    if (!d.ok) { area.innerHTML = ''; toast(d.error || 'Could not inspect URL.', 'err'); return; }
+    lastInspected = d;
+    area.innerHTML = `
+      <div class="preview-card">
+        ${d.thumbnail ? `<img class="preview-thumb" src="${esc(d.thumbnail)}" alt="Thumbnail" />` : ''}
+        <div style="flex:1;min-width:200px">
+          <div class="job-title">${esc(d.title)}</div>
+          <div class="job-meta">${esc(d.platform)}${d.duration ? ` • ${esc(d.duration)}` : ''}${d.estimated_size ? ` • ~${fmtBytes(d.estimated_size)}` : ''}</div>
+          ${d.resolutions?.length ? `<div class="job-meta" style="margin-top:4px">Available: ${esc(d.resolutions.join(', '))}</div>` : ''}
+        </div>
+      </div>`;
+  } catch {
+    area.innerHTML = '';
+    toast('Failed to connect to local engine.', 'err');
+  }
+}
+
+async function startDownload() {
+  const raw = document.getElementById('url-input').value.trim();
+  const urls = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!urls.length) { toast('Paste at least one URL.', 'err'); return; }
+  const mode = document.getElementById('mode-sel').value;
+  const file_format = document.getElementById('format-sel').value;
+  const quality = document.getElementById('quality-sel').value;
+  let queued = 0;
+  for (const url of urls) {
+    const res = await fetch('/api/jobs', {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({
+        url, mode, quality, file_format,
+        title: lastInspected?.url === url ? lastInspected.title : '',
+        thumbnail: lastInspected?.url === url ? lastInspected.thumbnail : '',
+      }),
+    });
+    const d = await res.json();
+    if (d.ok) queued++;
+    else toast(d.error || 'Failed to queue URL', 'err');
+  }
+  if (queued > 0) {
+    toast(`Queued ${queued} download(s).`, 'ok');
+    clearInput();
+  }
+  refreshJobs();
+}
+
+function renderJobCard(j) {
+  const canPause = j.status === 'downloading';
+  const canResume = j.status === 'paused';
+  const canCancel = ['queued', 'downloading', 'paused', 'processing'].includes(j.status);
+  const canRetry = ['failed', 'cancelled'].includes(j.status);
+  const hasFile = j.status === 'completed' && j.filepath;
+  return `
+    <div class="job-card">
+      <div class="job-top">
+        <div style="min-width:0;flex:1">
+          <div class="job-title">${esc(j.filename || j.title)}</div>
+          <div class="job-meta">${esc(j.platform)} • ${esc(j.mode.toUpperCase())} (${esc(j.file_format)}) ${esc(j.quality)} • ${fmtBytes(j.file_size)}</div>
+        </div>
+        <span class="badge-st ${esc(j.status)}">${esc(j.status)}</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${Number(j.progress || 0)}%"></div></div>
+      <div class="job-foot">
+        <span>${Number(j.progress || 0).toFixed(1)}% • ${esc(j.speed)} • ETA: ${esc(j.eta)}${j.error ? ` • <span style="color:var(--err)">${esc(j.error)}</span>` : ''}</span>
+        <div class="btn-row">
+          <button class="btn-sm" ${canPause ? '' : 'disabled'} onclick="jobAction('${j.id}','pause')">⏸ Pause</button>
+          <button class="btn-sm" ${canResume ? '' : 'disabled'} onclick="jobAction('${j.id}','resume')">▶ Resume</button>
+          <button class="btn-sm btn-danger" ${canCancel ? '' : 'disabled'} onclick="jobAction('${j.id}','cancel')">✕ Cancel</button>
+          <button class="btn-sm" ${canRetry ? '' : 'disabled'} onclick="jobAction('${j.id}','retry')">↻ Retry</button>
+          ${hasFile ? `<a class="btn-sm btn-link btn-primary" href="/api/jobs/${j.id}/file" target="_blank">Open File</a>` : ''}
+          ${hasFile ? `<button class="btn-sm" onclick="jobAction('${j.id}','open-folder')">Open Folder</button>` : ''}
+          <button class="btn-sm" onclick="removeJob('${j.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderQueues(jobs) {
+  allJobs = jobs || [];
+  const active = allJobs.filter(j => ['queued', 'downloading', 'paused', 'processing'].includes(j.status));
+  document.getElementById('active-count').textContent = String(active.length);
+  const empty = '<div class="job-meta">No downloads yet.</div>';
+  document.getElementById('dashboard-queue').innerHTML = allJobs.slice(0, 15).map(renderJobCard).join('') || empty;
+  document.getElementById('active-queue').innerHTML = active.map(renderJobCard).join('') || '<div class="job-meta">No active downloads.</div>';
+}
+
+async function refreshJobs() {
+  try {
+    const d = await (await fetch('/api/jobs')).json();
+    if (d.ok) renderQueues(d.jobs);
+  } catch {}
+}
+
+async function jobAction(id, act) {
+  await fetch(`/api/jobs/${id}/${act}`, { method: 'POST', headers: headers(), body: '{}' });
+  refreshJobs();
+}
+
+async function removeJob(id) {
+  await fetch(`/api/jobs/${id}`, { method: 'DELETE', headers: headers() });
+  refreshJobs();
+  loadHistory();
+}
+
+async function clearHistory() {
+  await fetch('/api/jobs/clear', { method: 'POST', headers: headers(), body: '{}' });
+  toast('Cleared inactive history.', 'ok');
+  refreshJobs();
+  loadHistory();
+}
+
+async function loadHistory() {
+  const q = encodeURIComponent(document.getElementById('hist-search').value.trim());
+  const st = encodeURIComponent(document.getElementById('hist-status').value);
+  const sort = encodeURIComponent(document.getElementById('hist-sort').value);
+  const d = await (await fetch(`/api/jobs?status=${st}&search=${q}&sort=${sort}`)).json();
+  document.getElementById('history-list').innerHTML = (d.jobs || []).map(renderJobCard).join('') || '<div class="job-meta">No matching history records.</div>';
+}
+
+async function loadFiles() {
+  const d = await (await fetch('/api/files')).json();
+  document.getElementById('files-list').innerHTML = (d.files || []).map(f => `
+    <div class="job-card">
+      <div class="job-top">
+        <div><div class="job-title">${esc(f.name)}</div><div class="job-meta">${esc(f.category)} • ${fmtBytes(f.size)} • ${esc(f.path)}</div></div>
+      </div>
+    </div>`).join('') || '<div class="job-meta">No downloaded files found yet.</div>';
+}
+
+async function loadStats() {
+  const s = await (await fetch('/api/stats')).json();
+  const c = s.file_counts || {};
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-box"><div class="job-meta">Storage Used</div><div class="stat-val">${fmtBytes(s.total_bytes)}</div></div>
+    <div class="stat-box"><div class="job-meta">Completed Jobs</div><div class="stat-val">${s.completed_jobs || 0}</div></div>
+    <div class="stat-box"><div class="job-meta">Failed Jobs</div><div class="stat-val">${s.failed_jobs || 0}</div></div>
+    <div class="stat-box"><div class="job-meta">Videos / Audio</div><div class="stat-val">${c.Videos || 0} / ${c.Audio || 0}</div></div>
+    <div class="stat-box"><div class="job-meta">Images / Docs</div><div class="stat-val">${c.Images || 0} / ${c.Documents || 0}</div></div>`;
+}
+
+async function loadMetaAndSettings() {
+  try {
+    const h = await (await fetch('/api/health')).json();
+    document.getElementById('engine-dot').classList.add('online');
+    document.getElementById('engine-label').textContent = 'Engine Online';
+    document.getElementById('host-pill').textContent = window.location.origin;
+    document.getElementById('deps-pill').textContent = `yt-dlp ${h.yt_dlp_version || 'ready'}${h.ffmpeg ? ' + FFmpeg' : ' (no FFmpeg)'}`;
+
+    const s = (await (await fetch('/api/settings')).json()).settings || {};
+    document.getElementById('cfg-dir').value = s.download_dir || '';
+    document.getElementById('cfg-conc').value = s.max_concurrent ?? 3;
+    document.getElementById('cfg-qual').value = s.default_quality || '720';
+    document.getElementById('cfg-fmt').value = s.default_format || 'video';
+    document.getElementById('cfg-retry').value = s.retry_count ?? 2;
+    document.getElementById('cfg-limit').value = s.speed_limit_kbps ?? 0;
+    document.getElementById('cfg-size').value = s.max_file_size_mb ?? 2048;
+    document.getElementById('cfg-ret').value = s.history_retention_days ?? 90;
+    document.getElementById('cfg-lang').value = s.language || 'en';
+    document.getElementById('cfg-cookies-browser').value = s.cookies_browser || '';
+    document.getElementById('cfg-cookies-file').value = s.cookies_file || '';
+    document.getElementById('cfg-org').value = String(Boolean(s.auto_organize));
+    document.getElementById('cfg-notif').value = String(Boolean(s.notifications));
+    document.getElementById('cfg-lan').value = String(Boolean(s.lan_access));
+    notificationsEnabled = Boolean(s.notifications);
+    document.getElementById('quality-sel').value = s.default_quality || '720';
+  } catch {
+    document.getElementById('engine-dot').classList.remove('online');
+    document.getElementById('engine-label').textContent = 'Engine Offline';
+  }
+}
+
+async function saveSettings() {
+  const payload = {
+    download_dir: document.getElementById('cfg-dir').value.trim(),
+    max_concurrent: Number(document.getElementById('cfg-conc').value || 3),
+    default_quality: document.getElementById('cfg-qual').value,
+    default_format: document.getElementById('cfg-fmt').value,
+    retry_count: Number(document.getElementById('cfg-retry').value || 2),
+    speed_limit_kbps: Number(document.getElementById('cfg-limit').value || 0),
+    max_file_size_mb: Number(document.getElementById('cfg-size').value || 2048),
+    history_retention_days: Number(document.getElementById('cfg-ret').value || 90),
+    language: document.getElementById('cfg-lang').value,
+    cookies_browser: document.getElementById('cfg-cookies-browser').value,
+    cookies_file: document.getElementById('cfg-cookies-file').value.trim(),
+    auto_organize: document.getElementById('cfg-org').value === 'true',
+    notifications: document.getElementById('cfg-notif').value === 'true',
+    lan_access: document.getElementById('cfg-lan').value === 'true',
+  };
+  const res = await fetch('/api/settings', { method: 'POST', headers: headers(), body: JSON.stringify(payload) });
+  const d = await res.json();
+  if (d.ok) {
+    notificationsEnabled = Boolean(d.settings.notifications);
+    toast('Settings saved locally.', 'ok');
+  } else {
+    toast(d.error || 'Invalid setting value.', 'err');
+  }
+}
+
+function connectSSE() {
+  try {
+    const es = new EventSource('/api/events');
+    es.onmessage = ev => {
+      try { renderQueues(JSON.parse(ev.data)); } catch {}
+    };
+    es.onerror = () => {
+      es.close();
+      setTimeout(connectSSE, 3000);
+    };
+  } catch {
+    setInterval(refreshJobs, 1500);
+  }
+}
+
+loadMetaAndSettings();
+refreshJobs();
+connectSSE();

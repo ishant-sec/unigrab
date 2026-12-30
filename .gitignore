@@ -7,7 +7,7 @@ dist/
 build/
 *.egg-info/
 downloads/
-.DS_Store
-cookies.txt
 *.db
 .env
+cookies.txt
+.DS_Store

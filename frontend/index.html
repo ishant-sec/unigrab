@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LocalDrop Pro — All-in-One Local Downloader</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232563EB'/%3E%3Cpath d='M12 5v10M8 11l4 4 4-4M6 18h12' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="brand-box">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">LocalDrop Pro</div>
+          <div class="brand-sub">Self-Hosted Engine</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="active" onclick="switchView('active', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Active Downloads</span>
+          <span class="nav-badge" id="active-count">0</span>
+        </button>
+        <button class="nav-item" data-view="history" onclick="switchView('history', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Download History</span>
+        </button>
+        <button class="nav-item" data-view="files" onclick="switchView('files', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Downloaded Files</span>
+        </button>
+        <button class="nav-item" data-view="stats" onclick="switchView('stats', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Statistics</span>
+        </button>
+        <button class="nav-item" data-view="settings" onclick="switchView('settings', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+        <button class="nav-item" data-view="about" onclick="switchView('about', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>About</span>
+        </button>
+      </nav>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn-icon mobile-menu-btn" onclick="toggleSidebar()" aria-label="Toggle Menu">☰</button>
+          <div class="engine-pill">
+            <span class="dot-status online" id="engine-dot"></span>
+            <span id="engine-label">Engine Online</span>
+          </div>
+          <span class="pill" id="host-pill">http://127.0.0.1:8000</span>
+          <span class="pill" id="deps-pill">Checking...</span>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-sm" id="theme-btn" onclick="toggleTheme()" aria-label="Toggle Theme">☀️ Light</button>
+          <button class="btn-sm" onclick="switchView('settings', document.querySelector('[data-view=settings]'))">⚙ Settings</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- DASHBOARD VIEW -->
+        <section class="view active" id="view-dashboard">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h1 class="card-title">Smart Media &amp; File Downloader</h1>
+                <p class="card-sub">Localhost-only Python engine — YouTube, Instagram, Facebook, Dailymotion, X &amp; direct HTTP/HTTPS files.</p>
+              </div>
+              <span class="pill">🔒 SSRF &amp; CSRF Protected</span>
+            </div>
+
+            <div class="platform-tabs" id="platform-tabs">
+              <button type="button" class="platform-chip active" onclick="selectPlatform('all', this)">
+                <svg class="plat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span>All-in-One</span>
+              </button>
+              <button type="button" class="platform-chip" onclick="selectPlatform('youtube', this)">
+                <svg class="plat-ico" viewBox="0 0 24 24"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/><path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                <span>YouTube</span>
+              </button>
+              <button type="button" class="platform-chip" onclick="selectPlatform('instagram', this)">
+                <svg class="plat-ico" viewBox="0 0 24 24"><defs><linearGradient id="igG" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f09433"/><stop offset="50%" stop-color="#dc2743"/><stop offset="100%" stop-color="#bc1888"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igG)"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff"/></svg>
+                <span>Instagram</span>
+              </button>
+              <button type="button" class="platform-chip" onclick="selectPlatform('facebook', this)">
+                <svg class="plat-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1877F2"/><path fill="#FFFFFF" d="M15.12 13.3l.44-2.86h-2.74V8.58c0-.78.38-1.55 1.62-1.55h1.25V4.59s-1.13-.19-2.22-.19c-2.26 0-3.74 1.37-3.74 3.85v2.19H7.22v2.86h2.51v6.92a9.9 9.9 0 0 0 3.09 0V13.3h2.3z"/></svg>
+                <span>Facebook</span>
+              </button>
+              <button type="button" class="platform-chip" onclick="selectPlatform('social', this)">
+                <svg class="plat-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                <span>X / Dailymotion</span>
+              </button>
+              <button type="button" class="platform-chip" onclick="selectPlatform('direct', this)">
+                <svg class="plat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Direct File</span>
+              </button>
+            </div>
+            <div id="platform-hint" class="platform-hint">Paste one or more URLs (one per line for batch download).</div>
+
+            <div class="url-area">
+              <textarea id="url-input" rows="2" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.instagram.com/reel/..." oninput="autoExpand(this)"></textarea>
+              <div class="controls-grid">
+                <div>
+                  <label class="field-lbl" for="mode-sel">Type</label>
+                  <select id="mode-sel">
+                    <option value="video">Video</option>
+                    <option value="audio">Audio</option>
+                    <option value="image">Image</option>
+                    <option value="file">Direct File</option>
+                    <option value="playlist">Playlist</option>
+                    <option value="subtitle">Subtitles</option>
+                    <option value="thumbnail">Thumbnail</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl" for="format-sel">Format</label>
+                  <select id="format-sel">
+                    <option value="mp4">MP4</option>
+                    <option value="mp3">MP3</option>
+                    <option value="original">Original</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl" for="quality-sel">Quality</label>
+                  <select id="quality-sel">
+                    <option value="360">360p</option>
+                    <option value="480">480p</option>
+                    <option value="720" selected>720p HD</option>
+                    <option value="1080">1080p Full HD</option>
+                    <option value="2160">4K (2160p)</option>
+                    <option value="best">Best Available</option>
+                  </select>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn-sm" onclick="pasteUrl()">📋 Paste</button>
+                  <button type="button" class="btn-sm" onclick="clearInput()">✕ Clear</button>
+                  <button type="button" class="btn-sm" onclick="inspectUrl()">🔍 Inspect</button>
+                  <button type="button" class="btn-primary" id="dl-btn" onclick="startDownload()">⬇ Download</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="preview-area"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Download Queue &amp; Recent Activity</h2>
+              <button class="btn-sm" onclick="refreshJobs()">↻ Refresh</button>
+            </div>
+            <div id="dashboard-queue" class="queue-list"></div>
+          </div>
+        </section>
+
+        <!-- ACTIVE DOWNLOADS VIEW -->
+        <section class="view" id="view-active">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Active Downloads</h2>
+            </div>
+            <div id="active-queue" class="queue-list"></div>
+          </div>
+        </section>
+
+        <!-- HISTORY VIEW -->
+        <section class="view" id="view-history">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Download History</h2>
+              <div class="btn-row">
+                <a class="btn-sm btn-link" href="/api/history/export?format=json">Export JSON</a>
+                <a class="btn-sm btn-link" href="/api/history/export?format=csv">Export CSV</a>
+                <button class="btn-sm btn-danger" onclick="clearHistory()">Clear Inactive</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <input type="text" id="hist-search" placeholder="Search filename, title, platform..." oninput="loadHistory()" />
+              <select id="hist-status" onchange="loadHistory()">
+                <option value="all">All Statuses</option>
+                <option value="downloading">Downloading</option>
+                <option value="completed">Completed</option>
+                <option value="failed">Failed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <select id="hist-sort" onchange="loadHistory()">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="largest">Largest Size</option>
+                <option value="name">Filename A–Z</option>
+              </select>
+            </div>
+            <div id="history-list" class="queue-list"></div>
+          </div>
+        </section>
+
+        <!-- DOWNLOADED FILES VIEW -->
+        <section class="view" id="view-files">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Downloaded Files</h2>
+              <button class="btn-sm" onclick="loadFiles()">↻ Refresh</button>
+            </div>
+            <div id="files-list" class="queue-list"></div>
+          </div>
+        </section>
+
+        <!-- STATISTICS VIEW -->
+        <section class="view" id="view-stats">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Storage &amp; Download Statistics</h2>
+              <button class="btn-sm" onclick="loadStats()">↻ Refresh</button>
+            </div>
+            <div id="stats-grid" class="stats-grid"></div>
+          </div>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section class="view" id="view-settings">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Engine Settings</h2>
+            </div>
+            <div class="settings-grid">
+              <div><label class="field-lbl" for="cfg-dir">Download Directory</label><input type="text" id="cfg-dir" /></div>
+              <div><label class="field-lbl" for="cfg-conc">Max Concurrent Downloads</label><input type="number" id="cfg-conc" min="1" max="6" /></div>
+              <div><label class="field-lbl" for="cfg-qual">Default Quality</label><select id="cfg-qual"><option value="360">360p</option><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option><option value="2160">4K</option><option value="best">Best</option></select></div>
+              <div><label class="field-lbl" for="cfg-fmt">Default Type</label><select id="cfg-fmt"><option value="video">Video</option><option value="audio">Audio</option><option value="image">Image</option><option value="file">File</option></select></div>
+              <div><label class="field-lbl" for="cfg-retry">Auto Retry Count</label><input type="number" id="cfg-retry" min="0" max="5" /></div>
+              <div><label class="field-lbl" for="cfg-limit">Speed Limit (KB/s, 0 = Unlimited)</label><input type="number" id="cfg-limit" min="0" /></div>
+              <div><label class="field-lbl" for="cfg-size">Max File Size (MB)</label><input type="number" id="cfg-size" min="10" max="20480" /></div>
+              <div><label class="field-lbl" for="cfg-ret">History Retention (Days)</label><input type="number" id="cfg-ret" min="1" max="3650" /></div>
+              <div><label class="field-lbl" for="cfg-lang">Language</label><select id="cfg-lang"><option value="en">English</option><option value="hi">Hindi / Hinglish</option></select></div>
+              <div><label class="field-lbl" for="cfg-cookies-browser">Browser Cookies (Optional)</label><select id="cfg-cookies-browser"><option value="">None</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="firefox">Firefox</option><option value="brave">Brave</option><option value="opera">Opera</option></select></div>
+              <div><label class="field-lbl" for="cfg-cookies-file">Cookies File Path (cookies.txt)</label><input type="text" id="cfg-cookies-file" placeholder="Optional path to cookies.txt" /></div>
+              <div><label class="field-lbl" for="cfg-org">Auto-Organize Folders</label><select id="cfg-org"><option value="true">Enabled (Videos/Audio/Images/Docs)</option><option value="false">Disabled</option></select></div>
+              <div><label class="field-lbl" for="cfg-notif">Toast Notifications</label><select id="cfg-notif"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+              <div><label class="field-lbl" for="cfg-lan">Optional LAN Access (PIN Auth)</label><select id="cfg-lan"><option value="false">Localhost Only (Default)</option><option value="true">Enabled (Requires Restart)</option></select></div>
+            </div>
+            <div style="margin-top:16px">
+              <button type="button" class="btn-primary" onclick="saveSettings()">Save Settings</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABOUT VIEW -->
+        <section class="view" id="view-about">
+          <div class="card">
+            <h2 class="card-title">About LocalDrop Pro</h2>
+            <p class="card-sub">Open-source, self-hosted local downloader powered by Python 3.11+, FastAPI, Uvicorn, HTTPX, Pydantic, yt-dlp, FFmpeg, and SQLite.</p>
+            <ul class="about-list">
+              <li><strong>Localhost-Only by Default:</strong> Binds strictly to <code>127.0.0.1:8000</code>.</li>
+              <li><strong>Security Built-In:</strong> SSRF IP/DNS blocking, path traversal prevention, CSRF tokens, Host/Origin validation, and per-IP rate limiting.</li>
+              <li><strong>Local Storage:</strong> All downloads and SQLite history remain exclusively on your machine.</li>
+            </ul>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <script>window.__LDP_CSRF__ = "__CSRF_TOKEN__";</script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
