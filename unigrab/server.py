@@ -467,10 +467,21 @@ def make_handler():
         def log_message(self, format: str, *args) -> None:
             return
 
+        def _send_cors(self) -> None:
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+        def do_OPTIONS(self) -> None:
+            self.send_response(204)
+            self._send_cors()
+            self.end_headers()
+
         def _send_json(self, code: int, data: dict) -> None:
             body = json.dumps(data).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors()
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

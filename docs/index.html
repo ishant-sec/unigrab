@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>UniGrab — Free All-in-One Video &amp; Audio Downloader</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #0f172a;
+    --accent-text: #ffffff;
+    --ok: #15803d;
+    --ok-bg: #ecfdf5;
+    --err: #b91c1c;
+    --brand: #2563eb;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #1f2937;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #f8fafc;
+    --accent-text: #0f172a;
+    --ok: #4ade80;
+    --ok-bg: #052e16;
+    --brand: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.08rem;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #16a34a;
+  }
+  .hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 18px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .hero {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(1.65rem, 3.6vw, 2.35rem);
+    letter-spacing: -0.02em;
+  }
+  .hero p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 620px;
+    font-size: 0.95rem;
+  }
+  .platforms {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .input-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  input[type="url"], input[type="text"], select {
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.94rem;
+    outline: none;
+  }
+  input[type="url"] {
+    flex: 1;
+    min-width: 220px;
+  }
+  input:focus, select:focus { border-color: var(--brand); }
+  .opts-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 12px;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+  .btn-sec {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .btn-dl {
+    background: var(--brand);
+    color: #ffffff;
+    border-color: var(--brand);
+    padding: 8px 15px;
+    font-size: 0.86rem;
+    text-decoration: none;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+  .status-msg {
+    margin-top: 10px;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+  .status-msg.err { color: var(--err); }
+  .status-msg.ok { color: var(--ok); }
+  .fmt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.86rem;
+  }
+  .history-item:last-child { border-bottom: none; }
+  pre {
+    margin: 8px 0 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow-x: auto;
+    font-size: 0.82rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <span>UniGrab</span>
+    <span class="pill">Live Web + CLI</span>
+  </div>
+  <div class="hdr-right">
+    <a class="pill" href="https://github.com/ishant-sec/unigrab" target="_blank" rel="noopener">GitHub ↗</a>
+    <button class="btn-sec" id="theme-btn" onclick="toggleTheme()">🌙 Dark</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>All-in-One Media Downloader</h1>
+    <p>Paste any video or audio link from YouTube, Instagram, Facebook, Dailymotion, TikTok, X, Reddit, or SoundCloud and download directly from your browser.</p>
+    <div class="platforms">
+      <span class="pill">YouTube</span>
+      <span class="pill">Instagram</span>
+      <span class="pill">Facebook</span>
+      <span class="pill">Dailymotion</span>
+      <span class="pill">TikTok</span>
+      <span class="pill">X / Twitter</span>
+      <span class="pill">SoundCloud</span>
+      <span class="pill">+1,000 Sites</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="input-row">
+      <input type="url" id="url-input" placeholder="Paste video/reel link here (https://...)" onkeydown="if(event.key==='Enter')startDownload()" />
+      <button class="btn-sec" onclick="pasteUrl()">Paste</button>
+      <button class="btn-primary" id="go-btn" onclick="startDownload()">Get Download Link</button>
+    </div>
+
+    <div class="opts-row">
+      <label style="font-size:0.84rem;color:var(--muted)">Quality:</label>
+      <select id="quality-sel">
+        <option value="1080">1080p HD (MP4)</option>
+        <option value="720" selected>720p HD (MP4)</option>
+        <option value="480">480p (MP4)</option>
+        <option value="360">360p (MP4)</option>
+        <option value="max">Best Available</option>
+        <option value="audio">Audio Only (MP3)</option>
+      </select>
+
+      <label style="font-size:0.84rem;color:var(--muted);margin-left:8px">Engine:</label>
+      <select id="engine-sel" onchange="toggleLocalInput()">
+        <option value="web" selected>Cloud Web API (No Install)</option>
+        <option value="local">Local UniGrab Server (127.0.0.1:8090)</option>
+      </select>
+      <input type="text" id="local-url" value="http://127.0.0.1:8090" style="display:none;width:190px;padding:8px 10px;font-size:0.84rem" />
+    </div>
+
+    <div id="status-msg" class="status-msg"></div>
+    <div id="result-area"></div>
+  </section>
+
+  <section class="card" id="history-card" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <strong>Recent Links</strong>
+      <button class="btn-sec" style="padding:4px 10px;font-size:0.78rem" onclick="clearHistory()">Clear</button>
+    </div>
+    <div id="history-list"></div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div>
+        <strong>Prefer CLI / Unlimited Local Engine?</strong>
+        <div style="font-size:0.84rem;color:var(--muted)">Run locally with <code>yt-dlp</code> for 1,000+ sites, playlists &amp; batch downloads:</div>
+      </div>
+    </div>
+    <pre>git clone https://github.com/ishant-sec/unigrab.git
+cd unigrab
+pip install -e .
+python -m unigrab desktop --port 8090</pre>
+  </section>
+</main>
+
+<script>
+const HIST_KEY = 'unigrab_pages_history_v1';
+const WEB_MIRRORS = [
+  'https://api.cobalt.tools/',
+  'https://cobalt-api.kwiatekmiki.com/',
+  'https://cobalt-backend.canine.tools/'
+];
+
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.getAttribute('data-theme') === 'dark';
+  root.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('theme-btn').textContent = dark ? '🌙 Dark' : '☀️ White';
+}
+
+function toggleLocalInput() {
+  const mode = document.getElementById('engine-sel').value;
+  document.getElementById('local-url').style.display = mode === 'local' ? 'inline-block' : 'none';
+}
+
+async function pasteUrl() {
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (txt) {
+      document.getElementById('url-input').value = txt.trim();
+      startDownload();
+    }
+  } catch (e) {
+    document.getElementById('url-input').focus();
+  }
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function detectPlatform(url) {
+  const u = url.toLowerCase();
+  if (u.includes('youtube.com') || u.includes('youtu.be')) return 'YouTube';
+  if (u.includes('instagram.com')) return 'Instagram';
+  if (u.includes('facebook.com') || u.includes('fb.watch')) return 'Facebook';
+  if (u.includes('dailymotion.com') || u.includes('dai.ly')) return 'Dailymotion';
+  if (u.includes('tiktok.com')) return 'TikTok';
+  if (u.includes('twitter.com') || u.includes('x.com')) return 'X / Twitter';
+  if (u.includes('reddit.com')) return 'Reddit';
+  if (u.includes('soundcloud.com')) return 'SoundCloud';
+  return 'Web Media';
+}
+
+function saveHistory(url, platform) {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) {}
+  list = list.filter(x => x.url !== url);
+  list.unshift({ url, platform });
+  list = list.slice(0, 8);
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(list)); } catch (e) {}
+  renderHistory();
+}
+
+function clearHistory() {
+  try { localStorage.removeItem(HIST_KEY); } catch (e) {}
+  renderHistory();
+}
+
+function renderHistory() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) {}
+  const card = document.getElementById('history-card');
+  const el = document.getElementById('history-list');
+  if (!list.length) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  el.innerHTML = list.map(x => `
+    <div class="history-item">
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.url)}</div>
+        <div style="font-size:0.76rem;color:var(--muted)">${esc(x.platform)}</div>
+      </div>
+      <button class="btn-sec" style="padding:5px 10px;font-size:0.78rem" onclick="loadUrl('${encodeURIComponent(x.url)}')">Load</button>
+    </div>
+  `).join('');
+}
+
+function loadUrl(enc) {
+  document.getElementById('url-input').value = decodeURIComponent(enc);
+  startDownload();
+}
+
+async function startDownload() {
+  const url = document.getElementById('url-input').value.trim();
+  const quality = document.getElementById('quality-sel').value;
+  const engine = document.getElementById('engine-sel').value;
+  const statusEl = document.getElementById('status-msg');
+  const resEl = document.getElementById('result-area');
+  const btn = document.getElementById('go-btn');
+
+  if (!/^https?:\/\//i.test(url)) {
+    statusEl.className = 'status-msg err';
+    statusEl.textContent = 'Please paste a valid http:// or https:// link.';
+    return;
+  }
+
+  const platform = detectPlatform(url);
+  saveHistory(url, platform);
+  btn.disabled = true;
+  btn.textContent = 'Fetching...';
+  resEl.innerHTML = '';
+  statusEl.className = 'status-msg';
+  statusEl.textContent = `Connecting to ${platform} download engine...`;
+
+  if (engine === 'local') {
+    const base = document.getElementById('local-url').value.trim().replace(/\/+$/, '');
+    try {
+      const r = await fetch(`${base}/api/inspect`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      const data = await r.json();
+      if (!data.ok) throw new Error(data.error || 'Local inspect failed');
+      statusEl.className = 'status-msg ok';
+      statusEl.textContent = `Ready (${data.title}) — pick a format below:`;
+      resEl.innerHTML = (data.formats || []).map(f => {
+        const dl = `${base}/api/download?url=${encodeURIComponent(url)}&format_id=${encodeURIComponent(f.format_id)}&audio=${f.audio_only ? '1' : '0'}`;
+        return `<div class="fmt-row"><div><strong>${esc(f.label)}</strong> <span style="color:var(--muted);font-size:0.8rem">${esc(f.size)}</span></div><a class="btn-dl" href="${dl}" download>⬇ Download</a></div>`;
+      }).join('');
+    } catch (e) {
+      statusEl.className = 'status-msg err';
+      statusEl.textContent = 'Local server not reachable at ' + base + '. Start it with: python -m unigrab serve --port 8090';
+    }
+    btn.disabled = false;
+    btn.textContent = 'Get Download Link';
+    return;
+  }
+
+  // Cloud Web API mode (tries public Cobalt-compatible mirrors)
+  const payload = {
+    url,
+    videoQuality: quality === 'audio' ? '720' : quality,
+    downloadMode: quality === 'audio' ? 'audio' : 'auto',
+    audioFormat: 'mp3',
+    filenameStyle: 'pretty'
+  };
+
+  let resolved = null;
+  let lastErr = '';
+  for (const mirror of WEB_MIRRORS) {
+    try {
+      const r = await fetch(mirror, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await r.json();
+      if (data && (data.url || (data.picker && data.picker.length))) {
+        resolved = data;
+        break;
+      }
+      if (data && data.error && data.error.code) {
+        lastErr = data.error.code;
+      }
+    } catch (e) {
+      lastErr = e.message || 'Network/CORS blocked';
+    }
+  }
+
+  if (resolved) {
+    statusEl.className = 'status-msg ok';
+    statusEl.textContent = `Download link ready for ${platform}!`;
+    if (resolved.url) {
+      resEl.innerHTML = `<div class="fmt-row"><div><strong>${esc(resolved.filename || platform + ' Media')}</strong> <span style="color:var(--muted);font-size:0.8rem">(${esc(quality === 'audio' ? 'MP3 Audio' : quality + 'p')})</span></div><a class="btn-dl" href="${esc(resolved.url)}" target="_blank" rel="noopener" download>⬇ Download Now</a></div>`;
+    } else if (resolved.picker) {
+      resEl.innerHTML = resolved.picker.map((item, idx) => `<div class="fmt-row"><div><strong>Item #${idx + 1} (${esc(item.type || 'media')})</strong></div><a class="btn-dl" href="${esc(item.url)}" target="_blank" rel="noopener" download>⬇ Download</a></div>`).join('');
+    }
+  } else {
+    statusEl.className = 'status-msg err';
+    statusEl.textContent = `Cloud mirror rate-limited or blocked (${lastErr || 'busy'}). Switch Engine above to "Local UniGrab Server" or run: python -m unigrab download "${url}"`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Get Download Link';
+}
+
+renderHistory();
+</script>
+</body>
+</html>

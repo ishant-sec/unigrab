@@ -1,5 +1,7 @@
 # UniGrab — All-in-One Video & Audio Downloader
 
+**Live Web App (No Install Required):** https://ishant-sec.github.io/unigrab/
+
 Paste any link from **YouTube, Instagram, Facebook, Dailymotion, TikTok, X (Twitter), Reddit, Vimeo, SoundCloud**, and **1,000+ supported sites** to inspect available formats (`1080p`, `720p`, `480p`, `MP3 / M4A`) and download in 1 click.
 
 ## Features
