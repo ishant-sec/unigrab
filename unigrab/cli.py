@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import threading
 import time
@@ -26,9 +27,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(dest="command", required=True)
 
+    default_port = int(os.environ.get("PORT", "8090"))
+    default_host = "0.0.0.0" if "PORT" in os.environ else "127.0.0.1"
+
     p_srv = sub.add_parser("serve", help="Start the UniGrab Web Downloader server")
-    p_srv.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
-    p_srv.add_argument("--port", type=int, default=8090, help="Bind port (default: 8090)")
+    p_srv.add_argument("--host", default=default_host, help="Bind host")
+    p_srv.add_argument("--port", type=int, default=default_port, help="Bind port")
 
     p_desk = sub.add_parser("desktop", help="Start UniGrab and open the Web UI in your browser")
     p_desk.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
