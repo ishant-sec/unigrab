@@ -178,6 +178,7 @@ function renderJobCard(j) {
           <button class="btn-sm" ${canRetry ? '' : 'disabled'} onclick="jobAction('${j.id}','retry')">↻ Retry</button>
           ${hasFile ? `<a class="btn-sm btn-link btn-primary" href="/api/jobs/${j.id}/file" target="_blank">Open File</a>` : ''}
           ${hasFile ? `<button class="btn-sm" onclick="jobAction('${j.id}','open-folder')">Open Folder</button>` : ''}
+          ${j.status === 'failed' && /settings|sign-in/i.test(j.error || '') ? `<button class="btn-sm btn-primary" onclick="switchView('settings', document.querySelector('[data-view=settings]'))">⚙ Fix in Settings</button>` : ''}
           <button class="btn-sm" onclick="removeJob('${j.id}')">🗑</button>
         </div>
       </div>

@@ -633,8 +633,14 @@ class DownloadManager:
         }
         if cfg.speed_limit_kbps > 0:
             ydl_opts["ratelimit"] = cfg.speed_limit_kbps * 1024
-        if cfg.cookies_file:
-            ydl_opts["cookiefile"] = cfg.cookies_file
+        cookie_path = cfg.cookies_file
+        if not cookie_path:
+            for candidate in (Path.cwd() / "cookies.txt", Path.home() / ".localdrop-pro" / "cookies.txt"):
+                if candidate.is_file():
+                    cookie_path = str(candidate)
+                    break
+        if cookie_path:
+            ydl_opts["cookiefile"] = cookie_path
         elif cfg.cookies_browser:
             ydl_opts["cookiesfrombrowser"] = (cfg.cookies_browser,)
 
