@@ -286,11 +286,7 @@
 
 <script>
 const HIST_KEY = 'unigrab_pages_history_v1';
-const WEB_MIRRORS = [
-  'https://api.cobalt.tools/',
-  'https://cobalt-api.kwiatekmiki.com/',
-  'https://cobalt-backend.canine.tools/'
-];
+const RENDER_API = 'https://unigrab-r3bh.onrender.com';
 
 function toggleTheme() {
   const root = document.documentElement;
@@ -368,7 +364,6 @@ function loadUrl(enc) {
 
 async function startDownload() {
   const url = document.getElementById('url-input').value.trim();
-  const quality = document.getElementById('quality-sel').value;
   const statusEl = document.getElementById('status-msg');
   const resEl = document.getElementById('result-area');
   const btn = document.getElementById('go-btn');
@@ -385,49 +380,41 @@ async function startDownload() {
   btn.textContent = 'Fetching...';
   resEl.innerHTML = '';
   statusEl.className = 'status-msg';
-  statusEl.textContent = `Fetching ${platform} download link...`;
+  statusEl.textContent = `Fetching ${platform} formats...`;
 
-  const payload = {
-    url,
-    videoQuality: quality === 'audio' ? '720' : quality,
-    downloadMode: quality === 'audio' ? 'audio' : 'auto',
-    audioFormat: 'mp3',
-    filenameStyle: 'pretty'
-  };
-
-  let resolved = null;
-  let lastErr = '';
-  for (const mirror of WEB_MIRRORS) {
-    try {
-      const r = await fetch(mirror, {
-        method: 'POST',
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await r.json();
-      if (data && (data.url || (data.picker && data.picker.length))) {
-        resolved = data;
-        break;
-      }
-      if (data && data.error && data.error.code) {
-        lastErr = data.error.code;
-      }
-    } catch (e) {
-      lastErr = e.message || 'Network busy';
+  try {
+    const r = await fetch(`${RENDER_API}/api/inspect`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const data = await r.json();
+    if (!data.ok) {
+      statusEl.className = 'status-msg err';
+      statusEl.textContent = data.error || 'Could not extract formats for this link.';
+    } else {
+      statusEl.className = 'status-msg ok';
+      statusEl.textContent = `Ready — ${data.formats.length} download options found for ${data.platform}!`;
+      const thumbHtml = data.thumbnail ? `<img src="${esc(data.thumbnail)}" alt="Thumbnail" style="width:180px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--border)" />` : '';
+      const rows = (data.formats || []).map(f => {
+        const dl = `${RENDER_API}/api/download?url=${encodeURIComponent(data.url)}&format_id=${encodeURIComponent(f.format_id)}&audio=${f.audio_only ? '1' : '0'}`;
+        return `<div class="fmt-row"><div><strong>${esc(f.label)}</strong> <span style="color:var(--muted);font-size:0.8rem">${esc(f.size)}</span></div><a class="btn-dl" href="${dl}" download>⬇ Download</a></div>`;
+      }).join('');
+      resEl.innerHTML = `
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-top:14px">
+          ${thumbHtml}
+          <div style="flex:1;min-width:200px">
+            <div style="font-size:0.78rem;color:var(--muted)">${esc(data.platform)} • ${esc(data.duration)}</div>
+            <strong style="font-size:1.02rem">${esc(data.title)}</strong>
+            <div style="font-size:0.82rem;color:var(--muted);margin-top:2px">By ${esc(data.uploader)}</div>
+          </div>
+        </div>
+        ${rows}
+      `;
     }
-  }
-
-  if (resolved) {
-    statusEl.className = 'status-msg ok';
-    statusEl.textContent = `Download link ready for ${platform}!`;
-    if (resolved.url) {
-      resEl.innerHTML = `<div class="fmt-row"><div><strong>${esc(resolved.filename || platform + ' Media')}</strong> <span style="color:var(--muted);font-size:0.8rem">(${esc(quality === 'audio' ? 'MP3 Audio' : quality + 'p')})</span></div><a class="btn-dl" href="${esc(resolved.url)}" target="_blank" rel="noopener" download>⬇ Download Now</a></div>`;
-    } else if (resolved.picker) {
-      resEl.innerHTML = resolved.picker.map((item, idx) => `<div class="fmt-row"><div><strong>Item #${idx + 1} (${esc(item.type || 'media')})</strong></div><a class="btn-dl" href="${esc(item.url)}" target="_blank" rel="noopener" download>⬇ Download</a></div>`).join('');
-    }
-  } else {
+  } catch (e) {
     statusEl.className = 'status-msg err';
-    statusEl.textContent = 'Server is busy right now — please try again in a few seconds or switch quality.';
+    statusEl.textContent = 'Waking up server (takes ~15s on first load) — please click Get Download Link again.';
   }
 
   btn.disabled = false;
