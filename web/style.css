@@ -333,13 +333,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
 .platform-chip:hover {
-  border-color: var(--accent);
+  border-color: var(--brand);
   color: var(--text);
 }
 
 .platform-chip.active {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--brand);
+  border-color: var(--brand);
   color: #fff;
 }
 

@@ -6,7 +6,9 @@
 [![Localhost Only](https://img.shields.io/badge/Security-Localhost--Only-orange.svg)](SECURITY.md)
 
 A fast, secure, open-source download manager powered by a **local Python engine** (`127.0.0.1:8000`) and a modern **Dark/Light browser dashboard**.  
-No cloud server required — every download, queue item, and SQLite history record stays on your own machine.
+Supports **YouTube**, **Instagram (IG)**, **Facebook (FB)**, **Dailymotion**, **X / Twitter**, **Direct Videos, Images, Audio (MP3), Files & Playlists** — every download and SQLite history record stays on your own machine.
+
+![UniGrab Dashboard — YouTube, Instagram, Facebook & Direct Downloader](docs/dashboard.png)
 
 ---
 
