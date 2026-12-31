@@ -507,3 +507,57 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-download-pill { width: 100%; }
   .ai-fab { right: 12px; bottom: 12px; padding: 9px 13px; }
 }
+
+.nav-item {
+  justify-content: flex-start;
+}
+
+.mobile-close-btn {
+  display: none;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .mobile-close-btn {
+    display: inline-flex;
+  }
+  .sidebar-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 35;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    position: relative;
+    padding: 10px 12px;
+  }
+  #host-pill, #deps-pill, #ver-pill, #role-pill {
+    display: none;
+  }
+  .content {
+    padding: 12px 12px 84px;
+  }
+  .url-pill-bar textarea {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+  .controls-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .controls-grid > div:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .controls-grid .btn-row {
+    grid-column: 1 / -1;
+  }
+  .btn-sm, .platform-chip {
+    min-height: 38px;
+  }
+}

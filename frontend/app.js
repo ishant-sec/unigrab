@@ -40,7 +40,15 @@ function toast(msg, type = 'ok') {
 }
 
 function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
+  const sb = document.getElementById('sidebar');
+  const bd = document.getElementById('sidebar-backdrop');
+  const open = sb.classList.toggle('open');
+  if (bd) bd.classList.toggle('open', open);
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar')?.classList.remove('open');
+  document.getElementById('sidebar-backdrop')?.classList.remove('open');
 }
 
 function switchView(name, btn) {
@@ -49,7 +57,7 @@ function switchView(name, btn) {
   const view = document.getElementById(`view-${name}`);
   if (view) view.classList.add('active');
   if (btn) btn.classList.add('active');
-  document.getElementById('sidebar').classList.remove('open');
+  closeSidebar();
   if (name === 'history') loadHistory();
   if (name === 'files') loadFiles();
   if (name === 'stats') loadStats();
