@@ -362,3 +362,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .mobile-menu-btn { display: inline-flex; }
   .filter-bar { grid-template-columns: 1fr; }
 }
+
+.pill-sec {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.08);
+  color: var(--ok);
+  font-weight: 600;
+}
