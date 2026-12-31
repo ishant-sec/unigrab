@@ -117,7 +117,16 @@
             <div id="platform-hint" class="platform-hint">Paste one or more URLs (one per line for batch download).</div>
 
             <div class="url-area">
-              <textarea id="url-input" rows="2" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.instagram.com/reel/..." oninput="autoExpand(this)"></textarea>
+              <div class="url-pill-bar">
+                <span class="url-pill-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </span>
+                <textarea id="url-input" rows="1" placeholder="Enter URL (YouTube, Instagram, Facebook, or Direct File)..." oninput="autoExpand(this)"></textarea>
+                <button type="button" class="btn-download-pill" id="dl-btn" onclick="startDownload()">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="8 12 12 16 16 12"/><line x1="12" y1="8" x2="12" y2="16"/></svg>
+                  <span>Download</span>
+                </button>
+              </div>
               <div class="controls-grid">
                 <div>
                   <label class="field-lbl" for="mode-sel">Type</label>
@@ -154,7 +163,6 @@
                   <button type="button" class="btn-sm" onclick="pasteUrl()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg><span>Paste</span></button>
                   <button type="button" class="btn-sm" onclick="clearInput()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Clear</span></button>
                   <button type="button" class="btn-sm" onclick="inspectUrl()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Inspect</span></button>
-                  <button type="button" class="btn-primary" id="dl-btn" onclick="startDownload()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Download</span></button>
                 </div>
               </div>
               <div class="btn-row" style="margin-top:4px">
@@ -182,6 +190,45 @@
               </div>
             </div>
             <div id="dashboard-queue" class="queue-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="steps-head">
+              <h2 class="steps-title">How to Download in 5 Simple Steps</h2>
+              <p class="card-sub">Save YouTube videos, Instagram Reels, Facebook clips, or direct files straight to your PC in seconds.</p>
+            </div>
+            <div class="steps-grid">
+              <div class="step-card">
+                <span class="step-num">1</span>
+                <div class="step-mock"><code>youtube.com/watch?v=...</code></div>
+                <div class="step-name">Copy the Link</div>
+                <div class="step-desc">Find your video on YouTube, Instagram, Facebook, or X and copy its link.</div>
+              </div>
+              <div class="step-card">
+                <span class="step-num">2</span>
+                <div class="step-mock"><code>127.0.0.1:8000</code></div>
+                <div class="step-name">Open UniGrab</div>
+                <div class="step-desc">Start your local engine and open UniGrab in your browser.</div>
+              </div>
+              <div class="step-card">
+                <span class="step-num">3</span>
+                <div class="step-mock"><code>Paste &amp; Inspect</code></div>
+                <div class="step-name">Paste Your Link</div>
+                <div class="step-desc">Paste one or multiple URLs into the bar above and inspect formats.</div>
+              </div>
+              <div class="step-card">
+                <span class="step-num">4</span>
+                <div class="step-mock"><span class="mock-tag">1080p MP4</span></div>
+                <div class="step-name">Choose Format</div>
+                <div class="step-desc">Pick MP4, MP3, or Original and select quality up to 4K.</div>
+              </div>
+              <div class="step-card">
+                <span class="step-num">5</span>
+                <div class="step-mock"><span class="mock-tag ok">Saved</span></div>
+                <div class="step-name">Download &amp; Save</div>
+                <div class="step-desc">Click Download and find your file organized in your Downloads folder.</div>
+              </div>
+            </div>
           </div>
         </section>
 
