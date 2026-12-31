@@ -56,7 +56,7 @@
     <div class="main-wrap">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="btn-icon mobile-menu-btn" onclick="toggleSidebar()" aria-label="Toggle Menu">☰</button>
+          <button class="btn-icon mobile-menu-btn" onclick="toggleSidebar()" aria-label="Toggle Menu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
           <div class="engine-pill">
             <span class="dot-status online" id="engine-dot"></span>
             <span id="engine-label">Engine Online</span>
@@ -68,8 +68,8 @@
         </div>
         <div class="topbar-right">
           <span class="pill" id="role-pill">Admin</span>
-          <button class="btn-sm" id="theme-btn" onclick="toggleTheme()" aria-label="Toggle Theme">☀️ Light</button>
-          <button class="btn-sm" id="top-settings-btn" onclick="switchView('settings', document.querySelector('[data-view=settings]'))">⚙ Settings</button>
+          <button class="btn-sm" id="theme-btn" onclick="toggleTheme()" aria-label="Toggle Theme"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span>Light</span></button>
+          <button class="btn-sm" id="top-settings-btn" onclick="switchView('settings', document.querySelector('[data-view=settings]'))"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
         </div>
       </header>
 
@@ -151,18 +151,18 @@
                   </select>
                 </div>
                 <div class="btn-row">
-                  <button type="button" class="btn-sm" onclick="pasteUrl()">📋 Paste</button>
-                  <button type="button" class="btn-sm" onclick="clearInput()">✕ Clear</button>
-                  <button type="button" class="btn-sm" onclick="inspectUrl()">🔍 Inspect</button>
-                  <button type="button" class="btn-primary" id="dl-btn" onclick="startDownload()">⬇ Download</button>
+                  <button type="button" class="btn-sm" onclick="pasteUrl()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg><span>Paste</span></button>
+                  <button type="button" class="btn-sm" onclick="clearInput()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Clear</span></button>
+                  <button type="button" class="btn-sm" onclick="inspectUrl()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Inspect</span></button>
+                  <button type="button" class="btn-primary" id="dl-btn" onclick="startDownload()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Download</span></button>
                 </div>
               </div>
               <div class="btn-row" style="margin-top:4px">
                 <span class="job-meta">Presets:</span>
-                <button type="button" class="btn-sm" onclick="applyProfile('best')">⚡ Best Quality</button>
-                <button type="button" class="btn-sm" onclick="applyProfile('balanced')">⚖️ Balanced 720p</button>
-                <button type="button" class="btn-sm" onclick="applyProfile('saver')">📉 Data Saver 360p</button>
-                <button type="button" class="btn-sm" onclick="applyProfile('audio')">🎵 Audio MP3</button>
+                <button type="button" class="btn-sm" onclick="applyProfile('best')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Best Quality</span></button>
+                <button type="button" class="btn-sm" onclick="applyProfile('balanced')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Balanced 720p</span></button>
+                <button type="button" class="btn-sm" onclick="applyProfile('saver')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg><span>Data Saver 360p</span></button>
+                <button type="button" class="btn-sm" onclick="applyProfile('audio')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Audio MP3</span></button>
               </div>
             </div>
 
@@ -178,7 +178,7 @@
                 <button type="button" class="btn-sm" data-qf="completed" onclick="setQueueFilter('completed', this)">Completed</button>
                 <button type="button" class="btn-sm" data-qf="failed" onclick="setQueueFilter('failed', this)">Failed</button>
                 <button type="button" class="btn-sm" data-qf="queued" onclick="setQueueFilter('queued', this)">Queued</button>
-                <button type="button" class="btn-sm" onclick="refreshJobs()">↻ Refresh</button>
+                <button type="button" class="btn-sm" onclick="refreshJobs()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Refresh</span></button>
               </div>
             </div>
             <div id="dashboard-queue" class="queue-list"></div>

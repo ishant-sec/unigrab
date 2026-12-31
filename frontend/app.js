@@ -58,7 +58,9 @@ function switchView(name, btn) {
 function applyTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
   localStorage.setItem('ldp_theme', t);
-  document.getElementById('theme-btn').textContent = t === 'dark' ? '☀️ Light' : '🌙 Dark';
+  const sun = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span>Light</span>';
+  const moon = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>Dark</span>';
+  document.getElementById('theme-btn').innerHTML = t === 'dark' ? sun : moon;
 }
 
 function toggleTheme() {
@@ -175,14 +177,14 @@ function renderJobCard(j) {
       <div class="job-foot">
         <span>${Number(j.progress || 0).toFixed(1)}% • ${esc(j.speed)} • ETA: ${esc(j.eta)}${j.error ? ` • <span style="color:var(--err)">${esc(j.error)}</span>` : ''}</span>
         <div class="btn-row">
-          <button class="btn-sm" ${canPause ? '' : 'disabled'} onclick="jobAction('${j.id}','pause')">⏸ Pause</button>
-          <button class="btn-sm" ${canResume ? '' : 'disabled'} onclick="jobAction('${j.id}','resume')">▶ Resume</button>
-          <button class="btn-sm btn-danger" ${canCancel ? '' : 'disabled'} onclick="jobAction('${j.id}','cancel')">✕ Cancel</button>
-          <button class="btn-sm" ${canRetry ? '' : 'disabled'} onclick="jobAction('${j.id}','retry')">↻ Retry</button>
+          <button class="btn-sm" ${canPause ? '' : 'disabled'} onclick="jobAction('${j.id}','pause')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span>Pause</span></button>
+          <button class="btn-sm" ${canResume ? '' : 'disabled'} onclick="jobAction('${j.id}','resume')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Resume</span></button>
+          <button class="btn-sm btn-danger" ${canCancel ? '' : 'disabled'} onclick="jobAction('${j.id}','cancel')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Cancel</span></button>
+          <button class="btn-sm" ${canRetry ? '' : 'disabled'} onclick="jobAction('${j.id}','retry')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Retry</span></button>
           ${hasFile ? `<a class="btn-sm btn-link btn-primary" href="/api/jobs/${j.id}/file" target="_blank">Open File</a>` : ''}
           ${hasFile && isAdmin ? `<button class="btn-sm" onclick="jobAction('${j.id}','open-folder')">Open Folder</button>` : ''}
-          ${isAdmin && j.status === 'failed' && /settings|sign-in/i.test(j.error || '') ? `<button class="btn-sm btn-primary" onclick="switchView('settings', document.querySelector('[data-view=settings]'))">⚙ Fix in Settings</button>` : ''}
-          ${isAdmin ? `<button class="btn-sm" onclick="removeJob('${j.id}')">🗑</button>` : ''}
+          ${isAdmin && j.status === 'failed' && /settings|sign-in/i.test(j.error || '') ? `<button class="btn-sm btn-primary" onclick="switchView('settings', document.querySelector('[data-view=settings]'))">Fix in Settings</button>` : ''}
+          ${isAdmin ? `<button class="btn-sm" aria-label="Delete" onclick="removeJob('${j.id}')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>` : ''}
         </div>
       </div>
     </div>`;
@@ -329,7 +331,7 @@ async function loadMetaAndSettings() {
 
     currentRole = h.role || 'admin';
     const rolePill = document.getElementById('role-pill');
-    if (rolePill) rolePill.textContent = currentRole === 'admin' ? '👑 Admin' : '👤 Wi-Fi Guest';
+    if (rolePill) rolePill.textContent = currentRole === 'admin' ? 'Admin' : 'Wi-Fi Guest';
 
     const modal = document.getElementById('lan-auth-modal');
     if (h.auth_required && modal) {
