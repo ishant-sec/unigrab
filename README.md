@@ -32,6 +32,15 @@ Then open **`http://127.0.0.1:8000`** in your browser.
 > 2. In UniGrab **Settings → Browser Cookies**, select **Firefox** and click **Save Settings**.  
 > *(Chrome and Edge lock their cookie database on Windows while open; Firefox works seamlessly without closing the browser.)*
 
+## Mobile Setup (Android & iPhone)
+
+- **Android (Standalone via Termux — No PC needed):**
+  ```bash
+  git clone https://github.com/ishant-sec/unigrab.git && cd unigrab && chmod +x termux-setup.sh && ./termux-setup.sh
+  ```
+- **Android / iPhone (via PC Wi-Fi):** Run `python main.py --lan` on your PC, open the printed `Network URL` on your phone, and enter the **Guest PIN**.
+- Full guide: [Mobile Setup Guide](docs/mobile.md)
+
 ---
 
 ## Features
