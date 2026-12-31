@@ -17,7 +17,7 @@ No cloud hosting, external database, paid API, or user account is required — e
 git clone https://github.com/ishant-sec/unigrab.git
 cd unigrab
 pip install -r requirements.txt
-python3 main.py
+python main.py
 ```
 
 Or use the one-click launchers:
