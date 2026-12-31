@@ -72,7 +72,10 @@ class SettingsStore:
             try:
                 raw = json.loads(self.path.read_text(encoding="utf-8"))
                 if isinstance(raw, dict):
-                    return AppSettings(**raw)
+                    cfg = AppSettings(**raw)
+                    if cfg.lan_access and (not cfg.lan_pin or not cfg.guest_pin):
+                        return self.save(cfg)
+                    return cfg
             except Exception:
                 pass
         cfg = AppSettings()
