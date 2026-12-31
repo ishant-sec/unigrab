@@ -130,6 +130,15 @@ class TestUniGrab(unittest.TestCase):
             r_bad_origin = client.post("/api/settings", json={"max_concurrent": 2}, headers={"X-CSRF-Token": csrf, "Origin": "https://evil.example.com"})
             self.assertEqual(r_bad_origin.status_code, 403)
 
+            # Permanent file delete & path traversal guard
+            dl_dir = Path(app.state.settings_store.settings.download_dir)
+            sample_f = dl_dir / "sample_del.mp4"
+            sample_f.write_bytes(b"video-data")
+            self.assertEqual(client.delete(f"/api/files?path={t / 'settings.json'}", headers={"X-CSRF-Token": csrf}).status_code, 404)
+            r_del = client.delete(f"/api/files?path={sample_f}", headers={"X-CSRF-Token": csrf})
+            self.assertEqual(r_del.status_code, 200)
+            self.assertFalse(sample_f.exists())
+
     def test_stale_part_cleanup(self):
         import os
         import time

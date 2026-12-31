@@ -255,12 +255,33 @@ async function loadHistory() {
   document.getElementById('history-list').innerHTML = (d.jobs || []).map(renderJobCard).join('') || '<div class="job-meta">No matching history records.</div>';
 }
 
+async function deleteDiskFile(path, name) {
+  if (!confirm(`Permanently delete "${name}" from your PC? This cannot be undone.`)) return;
+  const res = await fetch(`/api/files?path=${encodeURIComponent(path)}`, {
+    method: 'DELETE',
+    headers: headers(),
+  });
+  const d = await res.json();
+  if (d.ok) {
+    toast(`Deleted ${name} from disk.`, 'ok');
+    loadFiles();
+    loadMetaAndSettings();
+  } else {
+    toast(d.detail || d.error || 'Could not delete file.', 'err');
+  }
+}
+
 async function loadFiles() {
   const d = await (await fetch('/api/files')).json();
+  const isAdmin = currentRole === 'admin';
   document.getElementById('files-list').innerHTML = (d.files || []).map(f => `
     <div class="job-card">
       <div class="job-top">
-        <div><div class="job-title">${esc(f.name)}</div><div class="job-meta">${esc(f.category)} • ${fmtBytes(f.size)} • ${esc(f.path)}</div></div>
+        <div style="min-width:0;flex:1">
+          <div class="job-title">${esc(f.name)}</div>
+          <div class="job-meta">${esc(f.category)} • ${fmtBytes(f.size)} • ${esc(f.path)}</div>
+        </div>
+        ${isAdmin ? `<button class="btn-sm btn-danger" data-path="${esc(f.path)}" data-name="${esc(f.name)}" onclick="deleteDiskFile(this.dataset.path, this.dataset.name)">Delete Permanently</button>` : ''}
       </div>
     </div>`).join('') || '<div class="job-meta">No downloaded files found yet.</div>';
 }

@@ -284,6 +284,16 @@ def create_app(
                     })
         return {"ok": True, "download_dir": str(base), "files": files[:200]}
 
+    @app.delete("/api/files")
+    async def delete_downloaded_file(request: Request, path: str = Query(..., min_length=1)) -> Dict[str, Any]:
+        _require_admin(request)
+        base = Path(cfg_store.settings.download_dir).resolve()
+        target = Path(path).resolve()
+        if base not in target.parents or not target.is_file():
+            raise HTTPException(status_code=404, detail="File not found in download directory")
+        target.unlink()
+        return {"ok": True, "deleted": target.name}
+
     @app.get("/api/stats")
     async def get_stats() -> Dict[str, Any]:
         return {"ok": True, **mgr.storage_stats()}
