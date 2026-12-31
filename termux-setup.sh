@@ -4,10 +4,13 @@ set -e
 echo "Installing UniGrab dependencies for Android Termux..."
 pkg update -y
 pkg install -y python ffmpeg git
-pkg install -y python-pydantic 2>/dev/null || true
 
-if command -v termux-setup-storage >/dev/null 2>&1; then
+if [ ! -d "$HOME/storage" ] && command -v termux-setup-storage >/dev/null 2>&1; then
   termux-setup-storage || true
+fi
+
+if command -v getprop >/dev/null 2>&1; then
+  export ANDROID_API_LEVEL="$(getprop ro.build.version.sdk 2>/dev/null || echo 24)"
 fi
 
 cd "$(dirname "$0")"
