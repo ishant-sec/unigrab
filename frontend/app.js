@@ -482,3 +482,35 @@ document.addEventListener('keydown', e => {
     clearInput();
   }
 });
+
+function toggleAiDrawer() {
+  const d = document.getElementById('ai-drawer');
+  if (d) d.style.display = d.style.display === 'none' ? 'flex' : 'none';
+}
+
+async function askAi(text) {
+  const box = document.getElementById('ai-messages');
+  if (!text || !box) return;
+  box.innerHTML += `<div class="ai-msg user">${esc(text)}</div>`;
+  box.scrollTop = box.scrollHeight;
+  try {
+    const res = await fetch('/api/assistant', {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({ message: text }),
+    });
+    const d = await res.json();
+    box.innerHTML += `<div class="ai-msg bot">${esc(d.reply || d.error || 'No response.')}</div>`;
+  } catch {
+    box.innerHTML += `<div class="ai-msg bot">Could not reach local assistant.</div>`;
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendAi() {
+  const inp = document.getElementById('ai-input');
+  const txt = (inp?.value || '').trim();
+  if (!txt) return;
+  inp.value = '';
+  askAi(txt);
+}

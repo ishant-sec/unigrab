@@ -331,8 +331,32 @@
     </div>
   </div>
 
+  <button type="button" class="ai-fab" onclick="toggleAiDrawer()" aria-label="Open UniGrab AI Helper">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>AI Help</span>
+  </button>
+
+  <div id="ai-drawer" class="ai-drawer" style="display:none">
+    <div class="ai-head">
+      <strong>UniGrab AI Assistant</strong>
+      <button type="button" class="btn-sm" onclick="toggleAiDrawer()">Close</button>
+    </div>
+    <div id="ai-messages" class="ai-messages">
+      <div class="ai-msg bot">Hi! Ask me about failed downloads, YouTube cookies, FFmpeg/disk health, or Wi-Fi sharing.</div>
+    </div>
+    <div class="ai-chips">
+      <button type="button" class="btn-sm" onclick="askAi('Why did my download fail?')">Fix Failed</button>
+      <button type="button" class="btn-sm" onclick="askAi('Check engine health')">Health</button>
+      <button type="button" class="btn-sm" onclick="askAi('How to share on Wi-Fi?')">Wi-Fi PIN</button>
+    </div>
+    <div class="ai-input-row">
+      <input type="text" id="ai-input" placeholder="Ask anything..." onkeydown="if(event.key==='Enter')sendAi()" />
+      <button type="button" class="btn-primary btn-sm" onclick="sendAi()">Send</button>
+    </div>
+  </div>
+
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <script>window.__LDP_CSRF__ = "__CSRF_TOKEN__";</script>
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>

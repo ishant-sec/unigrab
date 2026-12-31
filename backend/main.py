@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from .assistant import ask_assistant
 from .config import SettingsStore
 from .downloader import DownloadManager, check_dependencies, inspect_url
 from .history import HistoryStore
@@ -26,6 +27,10 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 class InspectRequest(BaseModel):
     url: str = Field(..., min_length=1, max_length=2048)
+
+
+class AssistantRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=500)
 
 
 class EnqueueRequest(BaseModel):
@@ -155,6 +160,11 @@ def create_app(
             cfg.cookies_browser,
             cfg.cookies_file,
         )
+        return JSONResponse(res, status_code=200 if res.get("ok") else 400)
+
+    @app.post("/api/assistant")
+    async def api_assistant(body: AssistantRequest) -> JSONResponse:
+        res = ask_assistant(body.message, mgr, cfg_store)
         return JSONResponse(res, status_code=200 if res.get("ok") else 400)
 
     @app.get("/api/jobs")

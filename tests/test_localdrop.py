@@ -142,6 +142,10 @@ class TestUniGrab(unittest.TestCase):
             self.assertEqual(r_del.status_code, 200)
             self.assertFalse(sample_f.exists())
 
+            r_ai = client.post("/api/assistant", json={"message": "Check engine health"}, headers={"X-CSRF-Token": csrf})
+            self.assertEqual(r_ai.status_code, 200)
+            self.assertIn("Engine is Online", r_ai.json()["reply"])
+
     def test_stale_part_cleanup(self):
         import os
         import time
