@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
 from pathlib import Path
 from typing import Literal, Optional
@@ -11,7 +12,20 @@ from pydantic import BaseModel, Field, field_validator
 
 
 DATA_DIR = Path.home() / ".unigrab"
-DEFAULT_DOWNLOAD_DIR = (Path.home() / "Downloads" / "UniGrab").resolve()
+
+
+def _default_download_dir() -> Path:
+    termux_dl = Path.home() / "storage" / "downloads"
+    android_dl = Path("/storage/emulated/0/Download")
+    if os.environ.get("TERMUX_VERSION") or termux_dl.exists():
+        if termux_dl.exists():
+            return (termux_dl / "UniGrab").resolve()
+        if android_dl.exists():
+            return (android_dl / "UniGrab").resolve()
+    return (Path.home() / "Downloads" / "UniGrab").resolve()
+
+
+DEFAULT_DOWNLOAD_DIR = _default_download_dir()
 ALLOWED_BROWSERS = {"", "chrome", "edge", "firefox", "brave", "opera"}
 
 
