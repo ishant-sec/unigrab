@@ -101,12 +101,20 @@ def create_app(
         lan_on = cfg_store.settings.lan_access
         is_remote = lan_on and client_ip not in ("127.0.0.1", "::1", "testclient")
         authed = (not is_remote) or sec.verify_session(request.cookies.get("ldp_session"))
+        import shutil
+
+        dl_dir = Path(cfg_store.settings.download_dir)
+        dl_dir.mkdir(parents=True, exist_ok=True)
+        usage = shutil.disk_usage(dl_dir)
         return {
             "ok": True,
             "engine": "UniGrab",
+            "version": "1.0.0",
             "host": "0.0.0.0" if lan_on else "127.0.0.1",
             "lan_access": lan_on,
             "auth_required": is_remote and not authed,
+            "disk_free_bytes": usage.free,
+            "disk_total_bytes": usage.total,
             **deps,
         }
 

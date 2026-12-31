@@ -10,6 +10,7 @@ const PLATFORM_META = {
 let allJobs = [];
 let lastInspected = null;
 let notificationsEnabled = true;
+let queueFilter = 'all';
 
 function headers() {
   return { 'Content-Type': 'application/json', 'X-CSRF-Token': window.__LDP_CSRF__ || '' };
@@ -185,12 +186,35 @@ function renderJobCard(j) {
     </div>`;
 }
 
+function applyProfile(p) {
+  const m = document.getElementById('mode-sel');
+  const f = document.getElementById('format-sel');
+  const q = document.getElementById('quality-sel');
+  if (p === 'best') { m.value = 'video'; f.value = 'mp4'; q.value = 'best'; }
+  else if (p === 'balanced') { m.value = 'video'; f.value = 'mp4'; q.value = '720'; }
+  else if (p === 'saver') { m.value = 'video'; f.value = 'mp4'; q.value = '360'; }
+  else if (p === 'audio') { m.value = 'audio'; f.value = 'mp3'; q.value = 'best'; }
+  toast(`Preset applied: ${p}`, 'ok');
+}
+
+function setQueueFilter(filter, btn) {
+  queueFilter = filter;
+  document.querySelectorAll('#queue-tabs [data-qf]').forEach(b => b.classList.remove('btn-primary'));
+  if (btn) btn.classList.add('btn-primary');
+  renderQueues(allJobs);
+}
+
 function renderQueues(jobs) {
   allJobs = jobs || [];
   const active = allJobs.filter(j => ['queued', 'downloading', 'paused', 'processing'].includes(j.status));
   document.getElementById('active-count').textContent = String(active.length);
-  const empty = '<div class="job-meta">No downloads yet.</div>';
-  document.getElementById('dashboard-queue').innerHTML = allJobs.slice(0, 15).map(renderJobCard).join('') || empty;
+  const filtered = queueFilter === 'all'
+    ? allJobs
+    : queueFilter === 'active'
+      ? active
+      : allJobs.filter(j => j.status === queueFilter);
+  const empty = '<div class="job-meta">No downloads in this view yet.</div>';
+  document.getElementById('dashboard-queue').innerHTML = filtered.slice(0, 15).map(renderJobCard).join('') || empty;
   document.getElementById('active-queue').innerHTML = active.map(renderJobCard).join('') || '<div class="job-meta">No active downloads.</div>';
 }
 
@@ -255,6 +279,8 @@ async function loadMetaAndSettings() {
     document.getElementById('engine-label').textContent = 'Engine Online';
     document.getElementById('host-pill').textContent = window.location.origin;
     document.getElementById('deps-pill').textContent = `yt-dlp ${h.yt_dlp_version || 'ready'}${h.ffmpeg ? ' + FFmpeg' : ' (no FFmpeg)'}`;
+    if (h.disk_free_bytes) document.getElementById('disk-pill').textContent = `Free: ${fmtBytes(h.disk_free_bytes)}`;
+    if (h.version) document.getElementById('ver-pill').textContent = `v${h.version}`;
 
     const s = (await (await fetch('/api/settings')).json()).settings || {};
     document.getElementById('cfg-dir').value = s.download_dir || '';
@@ -324,3 +350,12 @@ function connectSSE() {
 loadMetaAndSettings();
 refreshJobs();
 connectSSE();
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && document.activeElement?.id === 'url-input') {
+    e.preventDefault();
+    startDownload();
+  } else if (e.key === 'Escape' && document.activeElement?.id === 'url-input') {
+    clearInput();
+  }
+});

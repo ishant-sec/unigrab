@@ -247,11 +247,27 @@ class DownloadManager:
 
     def _load_existing(self) -> None:
         self.history.prune_older_than(self.cfg_store.settings.history_retention_days)
+        self.cleanup_stale_parts()
         for row in self.history.list_items(limit=100):
             item = DownloadItem(**{k: v for k, v in row.items() if k in DownloadItem.__dataclass_fields__})
             if item.status in ("queued", "downloading", "paused", "processing"):
                 item.status = "cancelled"
             self._jobs[item.id] = item
+
+    def cleanup_stale_parts(self, max_age_hours: int = 24) -> int:
+        base = Path(self.cfg_store.settings.download_dir)
+        if not base.exists():
+            return 0
+        cutoff = time.time() - (max_age_hours * 3600)
+        removed = 0
+        for p in base.rglob("*.part"):
+            try:
+                if p.is_file() and p.stat().st_mtime < cutoff:
+                    p.unlink(missing_ok=True)
+                    removed += 1
+            except Exception:
+                pass
+        return removed
 
     def subscribe(self) -> queue.Queue:
         q: queue.Queue = queue.Queue(maxsize=50)

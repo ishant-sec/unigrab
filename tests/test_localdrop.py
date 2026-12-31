@@ -121,6 +121,36 @@ class TestUniGrab(unittest.TestCase):
             self.assertEqual(r_ok.status_code, 200)
             self.assertEqual(r_ok.json()["settings"]["max_concurrent"], 2)
 
+            self.assertIn("disk_free_bytes", r_health.json())
+            self.assertEqual(r_health.json()["version"], "1.0.0")
+
+            # Host header & Origin security checks
+            r_bad_host = client.get("/api/health", headers={"Host": "evil.example.com"})
+            self.assertEqual(r_bad_host.status_code, 403)
+            r_bad_origin = client.post("/api/settings", json={"max_concurrent": 2}, headers={"X-CSRF-Token": csrf, "Origin": "https://evil.example.com"})
+            self.assertEqual(r_bad_origin.status_code, 403)
+
+    def test_stale_part_cleanup(self):
+        import os
+        import time
+
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            cfg = SettingsStore(settings_path=t / "settings.json")
+            dl_dir = t / "dl"
+            cfg.update({"download_dir": str(dl_dir)})
+            old_part = dl_dir / "old.mp4.part"
+            fresh_part = dl_dir / "fresh.mp4.part"
+            old_part.write_bytes(b"old")
+            fresh_part.write_bytes(b"fresh")
+            old_time = time.time() - (48 * 3600)
+            os.utime(old_part, (old_time, old_time))
+
+            mgr = DownloadManager(settings_store=cfg, history_store=HistoryStore(db_path=t / "history.db"))
+            self.assertFalse(old_part.exists())
+            self.assertTrue(fresh_part.exists())
+            self.assertGreaterEqual(mgr.storage_stats()["total_bytes"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
