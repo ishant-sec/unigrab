@@ -183,6 +183,7 @@ function renderJobCard(j) {
           <button class="btn-sm" ${canRetry ? '' : 'disabled'} onclick="jobAction('${j.id}','retry')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Retry</span></button>
           ${hasFile ? `<a class="btn-sm btn-link btn-primary" href="/api/jobs/${j.id}/file" target="_blank">Open File</a>` : ''}
           ${hasFile && isAdmin ? `<button class="btn-sm" onclick="jobAction('${j.id}','open-folder')">Open Folder</button>` : ''}
+          <button class="btn-sm" data-url="${esc(j.url)}" onclick="copyText(this.dataset.url, 'URL copied')">Copy Link</button>
           ${isAdmin && j.status === 'failed' && /settings|sign-in/i.test(j.error || '') ? `<button class="btn-sm btn-primary" onclick="switchView('settings', document.querySelector('[data-view=settings]'))">Fix in Settings</button>` : ''}
           ${isAdmin ? `<button class="btn-sm" aria-label="Delete" onclick="removeJob('${j.id}')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>` : ''}
         </div>
@@ -255,6 +256,27 @@ async function loadHistory() {
   document.getElementById('history-list').innerHTML = (d.jobs || []).map(renderJobCard).join('') || '<div class="job-meta">No matching history records.</div>';
 }
 
+let cachedFiles = [];
+
+async function copyText(txt, msg = 'Copied!') {
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast(msg, 'ok');
+  } catch {
+    toast('Clipboard permission denied.', 'err');
+  }
+}
+
+async function checkSha256(path, name) {
+  const res = await fetch(`/api/files/checksum?path=${encodeURIComponent(path)}`);
+  const d = await res.json();
+  if (d.ok) {
+    await copyText(d.sha256, `SHA-256 copied for ${name}: ${d.sha256.slice(0, 16)}...`);
+  } else {
+    toast(d.detail || 'Could not compute checksum.', 'err');
+  }
+}
+
 async function deleteDiskFile(path, name) {
   if (!confirm(`Permanently delete "${name}" from your PC? This cannot be undone.`)) return;
   const res = await fetch(`/api/files?path=${encodeURIComponent(path)}`, {
@@ -271,19 +293,34 @@ async function deleteDiskFile(path, name) {
   }
 }
 
-async function loadFiles() {
-  const d = await (await fetch('/api/files')).json();
+function renderFiles() {
+  const q = (document.getElementById('files-search')?.value || '').trim().toLowerCase();
+  const cat = document.getElementById('files-cat')?.value || 'all';
   const isAdmin = currentRole === 'admin';
-  document.getElementById('files-list').innerHTML = (d.files || []).map(f => `
+  const filtered = cachedFiles.filter(f => {
+    if (cat !== 'all' && f.category !== cat) return false;
+    if (q && !f.name.toLowerCase().includes(q) && !f.category.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('files-list').innerHTML = filtered.map(f => `
     <div class="job-card">
       <div class="job-top">
         <div style="min-width:0;flex:1">
           <div class="job-title">${esc(f.name)}</div>
           <div class="job-meta">${esc(f.category)} • ${fmtBytes(f.size)} • ${esc(f.path)}</div>
         </div>
-        ${isAdmin ? `<button class="btn-sm btn-danger" data-path="${esc(f.path)}" data-name="${esc(f.name)}" onclick="deleteDiskFile(this.dataset.path, this.dataset.name)">Delete Permanently</button>` : ''}
+        <div class="btn-row">
+          <button class="btn-sm" data-path="${esc(f.path)}" data-name="${esc(f.name)}" onclick="checkSha256(this.dataset.path, this.dataset.name)">SHA-256</button>
+          ${isAdmin ? `<button class="btn-sm btn-danger" data-path="${esc(f.path)}" data-name="${esc(f.name)}" onclick="deleteDiskFile(this.dataset.path, this.dataset.name)">Delete Permanently</button>` : ''}
+        </div>
       </div>
-    </div>`).join('') || '<div class="job-meta">No downloaded files found yet.</div>';
+    </div>`).join('') || '<div class="job-meta">No matching files found.</div>';
+}
+
+async function loadFiles() {
+  const d = await (await fetch('/api/files')).json();
+  cachedFiles = d.files || [];
+  renderFiles();
 }
 
 async function loadStats() {

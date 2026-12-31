@@ -236,7 +236,18 @@
           <div class="card">
             <div class="card-head">
               <h2 class="card-title">Downloaded Files</h2>
-              <button class="btn-sm" onclick="loadFiles()">↻ Refresh</button>
+              <button class="btn-sm" onclick="loadFiles()">Refresh</button>
+            </div>
+            <div class="filter-bar" style="grid-template-columns:2fr 1fr">
+              <input type="text" id="files-search" placeholder="Search downloaded files..." oninput="renderFiles()" />
+              <select id="files-cat" onchange="renderFiles()">
+                <option value="all">All Categories</option>
+                <option value="Videos">Videos</option>
+                <option value="Audio">Audio</option>
+                <option value="Images">Images</option>
+                <option value="Documents">Documents</option>
+                <option value="Other">Other</option>
+              </select>
             </div>
             <div id="files-list" class="queue-list"></div>
           </div>
@@ -322,6 +333,6 @@
 
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <script>window.__LDP_CSRF__ = "__CSRF_TOKEN__";</script>
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

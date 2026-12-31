@@ -294,6 +294,23 @@ def create_app(
         target.unlink()
         return {"ok": True, "deleted": target.name}
 
+    @app.get("/api/files/checksum")
+    async def file_checksum(path: str = Query(..., min_length=1)) -> Dict[str, Any]:
+        import hashlib
+
+        base = Path(cfg_store.settings.download_dir).resolve()
+        target = Path(path).resolve()
+        if base not in target.parents or not target.is_file():
+            raise HTTPException(status_code=404, detail="File not found in download directory")
+        h = hashlib.sha256()
+        with open(target, "rb") as fh:
+            while True:
+                chunk = fh.read(65536)
+                if not chunk:
+                    break
+                h.update(chunk)
+        return {"ok": True, "name": target.name, "sha256": h.hexdigest()}
+
     @app.get("/api/stats")
     async def get_stats() -> Dict[str, Any]:
         return {"ok": True, **mgr.storage_stats()}

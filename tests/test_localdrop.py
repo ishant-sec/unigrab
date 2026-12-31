@@ -134,6 +134,9 @@ class TestUniGrab(unittest.TestCase):
             dl_dir = Path(app.state.settings_store.settings.download_dir)
             sample_f = dl_dir / "sample_del.mp4"
             sample_f.write_bytes(b"video-data")
+            r_chk = client.get(f"/api/files/checksum?path={sample_f}")
+            self.assertEqual(r_chk.status_code, 200)
+            self.assertEqual(len(r_chk.json()["sha256"]), 64)
             self.assertEqual(client.delete(f"/api/files?path={t / 'settings.json'}", headers={"X-CSRF-Token": csrf}).status_code, 404)
             r_del = client.delete(f"/api/files?path={sample_f}", headers={"X-CSRF-Token": csrf})
             self.assertEqual(r_del.status_code, 200)
