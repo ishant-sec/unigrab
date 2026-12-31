@@ -8,7 +8,23 @@ import secrets
 from pathlib import Path
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+try:
+    from pydantic import BaseModel, Field, field_validator  # type: ignore
+    _PYDANTIC_V2 = True
+except ImportError:
+    from pydantic import BaseModel, Field, validator  # type: ignore
+    _PYDANTIC_V2 = False
+
+    def field_validator(field_name: str):  # type: ignore
+        return validator(field_name, allow_reuse=True)
+
+
+def _dump_dict(model: BaseModel) -> dict:
+    return model.model_dump() if hasattr(model, "model_dump") else model.dict()
+
+
+def _dump_json(model: BaseModel) -> str:
+    return model.model_dump_json(indent=2) if hasattr(model, "model_dump_json") else model.json(indent=2)
 
 
 DATA_DIR = Path.home() / ".unigrab"
@@ -103,11 +119,11 @@ class SettingsStore:
             if not cfg.guest_pin:
                 cfg.guest_pin = secrets.token_urlsafe(4)
         self.settings = cfg
-        self.path.write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
+        self.path.write_text(_dump_json(cfg), encoding="utf-8")
         return self.settings
 
     def update(self, patch: dict) -> AppSettings:
-        merged = self.settings.model_dump()
+        merged = _dump_dict(self.settings)
         for k, v in patch.items():
             if v is not None and k in merged:
                 merged[k] = v

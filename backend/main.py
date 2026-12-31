@@ -354,15 +354,17 @@ def create_app(
     @app.get("/api/settings")
     async def get_settings(request: Request) -> Dict[str, Any]:
         _require_admin(request)
-        return {"ok": True, "settings": cfg_store.settings.model_dump()}
+        from .config import _dump_dict
+        return {"ok": True, "settings": _dump_dict(cfg_store.settings)}
 
     @app.post("/api/settings")
     async def update_settings(request: Request) -> JSONResponse:
         _require_admin(request)
+        from .config import _dump_dict
         try:
             patch = await request.json()
             updated = cfg_store.update(patch if isinstance(patch, dict) else {})
-            return JSONResponse({"ok": True, "settings": updated.model_dump()})
+            return JSONResponse({"ok": True, "settings": _dump_dict(updated)})
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
