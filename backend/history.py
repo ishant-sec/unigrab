@@ -51,25 +51,31 @@ class HistoryStore:
                     filepath TEXT NOT NULL DEFAULT '',
                     error TEXT NOT NULL DEFAULT '',
                     retries_left INTEGER NOT NULL DEFAULT 0,
+                    requested_by TEXT NOT NULL DEFAULT '127.0.0.1',
                     created_at REAL NOT NULL,
                     completed_at REAL
                 )
                 """
             )
+            try:
+                conn.execute("ALTER TABLE downloads ADD COLUMN requested_by TEXT NOT NULL DEFAULT '127.0.0.1'")
+            except Exception:
+                pass
             conn.commit()
 
     def upsert(self, item: Dict[str, Any]) -> None:
+        payload = {"requested_by": "127.0.0.1", **item}
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO downloads (
                     id, filename, platform, url, mode, quality, file_format, title,
                     thumbnail, file_size, downloaded_bytes, status, progress, speed,
-                    eta, filepath, error, retries_left, created_at, completed_at
+                    eta, filepath, error, retries_left, requested_by, created_at, completed_at
                 ) VALUES (
                     :id, :filename, :platform, :url, :mode, :quality, :file_format, :title,
                     :thumbnail, :file_size, :downloaded_bytes, :status, :progress, :speed,
-                    :eta, :filepath, :error, :retries_left, :created_at, :completed_at
+                    :eta, :filepath, :error, :retries_left, :requested_by, :created_at, :completed_at
                 )
                 ON CONFLICT(id) DO UPDATE SET
                     filename=excluded.filename,
@@ -85,9 +91,10 @@ class HistoryStore:
                     filepath=excluded.filepath,
                     error=excluded.error,
                     retries_left=excluded.retries_left,
+                    requested_by=excluded.requested_by,
                     completed_at=excluded.completed_at
                 """,
-                item,
+                payload,
             )
             conn.commit()
 

@@ -222,6 +222,7 @@ class DownloadItem:
     filepath: str = ""
     error: str = ""
     retries_left: int = 0
+    requested_by: str = "127.0.0.1"
     created_at: float = field(default_factory=time.time)
     completed_at: Optional[float] = None
 
@@ -309,6 +310,7 @@ class DownloadManager:
         force: bool = False,
         title: str = "",
         thumbnail: str = "",
+        requested_by: str = "127.0.0.1",
     ) -> Dict[str, Any]:
         ok_url, msg_or_url = validate_public_url(url)
         if not ok_url:
@@ -340,6 +342,7 @@ class DownloadManager:
             title=title or clean_url,
             thumbnail=thumbnail,
             retries_left=self.cfg_store.settings.retry_count,
+            requested_by=requested_by,
         )
         ev = threading.Event()
         ev.set()

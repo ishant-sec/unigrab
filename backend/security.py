@@ -11,7 +11,7 @@ import threading
 import time
 import urllib.parse
 from pathlib import Path
-from typing import Callable, Dict, Iterable, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 
 
 BLOCKED_HOSTS = {
@@ -161,7 +161,8 @@ class RateLimiter:
 class SecurityContext:
     def __init__(self) -> None:
         self.csrf_token = secrets.token_urlsafe(24)
-        self.sessions: Dict[str, float] = {}
+        self.sessions: Dict[str, Tuple[str, float]] = {}
+        self.clients: Dict[str, Dict[str, Any]] = {}
         self._lock = threading.Lock()
 
     def verify_csrf(self, token: Optional[str]) -> bool:
@@ -169,19 +170,37 @@ class SecurityContext:
             return False
         return hmac.compare_digest(token, self.csrf_token)
 
-    def create_session(self, ttl_seconds: int = 86400) -> str:
+    def create_session(self, role: str = "admin", ttl_seconds: int = 86400) -> str:
         sid = secrets.token_urlsafe(24)
         with self._lock:
-            self.sessions[sid] = time.time() + ttl_seconds
+            self.sessions[sid] = (role, time.time() + ttl_seconds)
         return sid
 
-    def verify_session(self, sid: Optional[str]) -> bool:
+    def get_session_role(self, sid: Optional[str]) -> Optional[str]:
         if not sid:
-            return False
+            return None
         now = time.time()
         with self._lock:
-            exp = self.sessions.get(sid)
-            if not exp or exp < now:
+            entry = self.sessions.get(sid)
+            if not entry or entry[1] < now:
                 self.sessions.pop(sid, None)
-                return False
-            return True
+                return None
+            return entry[0]
+
+    def verify_session(self, sid: Optional[str]) -> bool:
+        return self.get_session_role(sid) is not None
+
+    def record_client(self, ip: str, role: str, action: str = "") -> None:
+        now = time.time()
+        with self._lock:
+            cur = self.clients.get(ip) or {"ip": ip, "role": role, "requests": 0, "first_seen": now}
+            cur["role"] = role
+            cur["last_seen"] = now
+            cur["requests"] = int(cur.get("requests", 0)) + 1
+            if action:
+                cur["last_action"] = action
+            self.clients[ip] = cur
+
+    def list_clients(self) -> list[Dict[str, Any]]:
+        with self._lock:
+            return sorted(self.clients.values(), key=lambda c: c.get("last_seen", 0), reverse=True)

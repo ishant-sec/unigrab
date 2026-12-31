@@ -151,6 +151,43 @@ class TestUniGrab(unittest.TestCase):
             self.assertTrue(fresh_part.exists())
             self.assertGreaterEqual(mgr.storage_stats()["total_bytes"], 0)
 
+    def test_admin_and_guest_rbac(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            cfg_store = SettingsStore(settings_path=t / "settings.json")
+            cfg = cfg_store.update({"lan_access": True})
+            self.assertTrue(bool(cfg.lan_pin))
+            self.assertTrue(bool(cfg.guest_pin))
+
+            app = create_app(
+                settings_store=cfg_store,
+                history_store=HistoryStore(db_path=t / "history.db"),
+            )
+            csrf = app.state.security.csrf_token
+
+            # Remote Guest client
+            guest_client = TestClient(app, client=("192.168.1.55", 50000))
+            self.assertEqual(guest_client.get("/api/jobs").status_code, 401)
+            r_login = guest_client.post("/api/auth/login", json={"pin": cfg.guest_pin})
+            self.assertEqual(r_login.status_code, 200)
+            self.assertEqual(r_login.json()["role"], "guest")
+
+            # Guest can read jobs, but is blocked from Admin endpoints
+            self.assertEqual(guest_client.get("/api/jobs").status_code, 200)
+            self.assertEqual(guest_client.get("/api/settings").status_code, 403)
+            self.assertEqual(guest_client.get("/api/admin/clients").status_code, 403)
+            self.assertEqual(guest_client.post("/api/jobs/clear", headers={"X-CSRF-Token": csrf}).status_code, 403)
+
+            # Remote Admin client
+            admin_client = TestClient(app, client=("192.168.1.10", 50001))
+            r_admin = admin_client.post("/api/auth/login", json={"pin": cfg.lan_pin})
+            self.assertEqual(r_admin.status_code, 200)
+            self.assertEqual(r_admin.json()["role"], "admin")
+            r_clients = admin_client.get("/api/admin/clients")
+            self.assertEqual(r_clients.status_code, 200)
+            ips = {c["ip"] for c in r_clients.json()["clients"]}
+            self.assertIn("192.168.1.55", ips)
+
 
 if __name__ == "__main__":
     unittest.main()

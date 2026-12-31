@@ -68,12 +68,19 @@ def create_app(
         if host_hdr and not lan_on and host_hdr not in ("127.0.0.1", "localhost", "testserver"):
             return JSONResponse({"ok": False, "error": "Invalid Host header"}, status_code=403)
 
+        is_local = client_ip in ("127.0.0.1", "::1", "testclient")
+        role: Optional[str] = "admin" if is_local else sec.get_session_role(request.cookies.get("ldp_session"))
+
         # Require session auth in LAN mode for non-local clients
-        if lan_on and client_ip not in ("127.0.0.1", "::1", "testclient"):
+        if lan_on and not is_local:
             if request.url.path.startswith("/api/") and request.url.path not in ("/api/health", "/api/auth/login"):
-                sid = request.cookies.get("ldp_session")
-                if not sec.verify_session(sid):
+                if not role:
                     return JSONResponse({"ok": False, "error": "LAN authentication required"}, status_code=401)
+
+        request.state.role = role or "guest"
+        request.state.client_ip = client_ip
+        if request.url.path.startswith("/api/") and request.url.path != "/api/events":
+            sec.record_client(client_ip, request.state.role, f"{request.method} {request.url.path}")
 
         if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path != "/api/auth/login":
             origin = request.headers.get("origin") or ""
@@ -88,6 +95,10 @@ def create_app(
         resp.headers["X-Frame-Options"] = "SAMEORIGIN"
         return resp
 
+    def _require_admin(request: Request) -> None:
+        if getattr(request.state, "role", "guest") != "admin":
+            raise HTTPException(status_code=403, detail="Admin access required")
+
     @app.get("/", response_class=HTMLResponse)
     async def index() -> HTMLResponse:
         html = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
@@ -100,7 +111,7 @@ def create_app(
         client_ip = request.client.host if request.client else "127.0.0.1"
         lan_on = cfg_store.settings.lan_access
         is_remote = lan_on and client_ip not in ("127.0.0.1", "::1", "testclient")
-        authed = (not is_remote) or sec.verify_session(request.cookies.get("ldp_session"))
+        role = sec.get_session_role(request.cookies.get("ldp_session")) if is_remote else "admin"
         import shutil
 
         dl_dir = Path(cfg_store.settings.download_dir)
@@ -112,7 +123,9 @@ def create_app(
             "version": "1.0.0",
             "host": "0.0.0.0" if lan_on else "127.0.0.1",
             "lan_access": lan_on,
-            "auth_required": is_remote and not authed,
+            "auth_required": is_remote and (role is None),
+            "role": role or "guest",
+            "client_ip": client_ip,
             "disk_free_bytes": usage.free,
             "disk_total_bytes": usage.total,
             **deps,
@@ -121,12 +134,16 @@ def create_app(
     @app.post("/api/auth/login")
     async def auth_login(body: AuthLoginRequest, response: Response) -> Dict[str, Any]:
         if not cfg_store.settings.lan_access:
-            return {"ok": True}
-        if body.pin != cfg_store.settings.lan_pin:
-            raise HTTPException(status_code=401, detail="Invalid LAN PIN")
-        sid = sec.create_session()
+            return {"ok": True, "role": "admin"}
+        if body.pin == cfg_store.settings.lan_pin:
+            role = "admin"
+        elif cfg_store.settings.guest_pin and body.pin == cfg_store.settings.guest_pin:
+            role = "guest"
+        else:
+            raise HTTPException(status_code=401, detail="Invalid PIN")
+        sid = sec.create_session(role=role)
         response.set_cookie("ldp_session", sid, httponly=True, samesite="strict", max_age=86400)
-        return {"ok": True}
+        return {"ok": True, "role": role}
 
     @app.post("/api/inspect")
     async def api_inspect(body: InspectRequest) -> JSONResponse:
@@ -174,7 +191,8 @@ def create_app(
         return StreamingResponse(event_stream(), media_type="text/event-stream")
 
     @app.post("/api/jobs")
-    async def create_job(body: EnqueueRequest) -> JSONResponse:
+    async def create_job(body: EnqueueRequest, request: Request) -> JSONResponse:
+        who = f"{getattr(request.state, 'client_ip', '127.0.0.1')} ({getattr(request.state, 'role', 'admin')})"
         res = mgr.enqueue(
             url=body.url,
             mode=body.mode,
@@ -183,11 +201,13 @@ def create_app(
             force=body.force,
             title=body.title,
             thumbnail=body.thumbnail,
+            requested_by=who,
         )
         return JSONResponse(res, status_code=200 if res.get("ok") else 400)
 
     @app.post("/api/jobs/clear")
-    async def clear_jobs() -> Dict[str, Any]:
+    async def clear_jobs(request: Request) -> Dict[str, Any]:
+        _require_admin(request)
         removed = mgr.clear_history()
         return {"ok": True, "removed": removed}
 
@@ -209,7 +229,8 @@ def create_app(
         return JSONResponse(res, status_code=200 if res.get("ok") else 400)
 
     @app.delete("/api/jobs/{job_id}")
-    async def delete_job(job_id: str, delete_file: bool = False) -> Dict[str, Any]:
+    async def delete_job(job_id: str, request: Request, delete_file: bool = False) -> Dict[str, Any]:
+        _require_admin(request)
         return {"ok": mgr.remove_record(job_id, delete_file=delete_file)}
 
     @app.get("/api/jobs/{job_id}/file")
@@ -225,7 +246,8 @@ def create_app(
         return FileResponse(path=str(fpath), media_type=mime or "application/octet-stream", filename=fpath.name)
 
     @app.post("/api/jobs/{job_id}/open-folder")
-    async def open_job_folder(job_id: str) -> Dict[str, Any]:
+    async def open_job_folder(job_id: str, request: Request) -> Dict[str, Any]:
+        _require_admin(request)
         item = mgr.get_job(job_id)
         if not item or not item.filepath:
             raise HTTPException(status_code=404, detail="File not found")
@@ -266,8 +288,20 @@ def create_app(
     async def get_stats() -> Dict[str, Any]:
         return {"ok": True, **mgr.storage_stats()}
 
+    @app.get("/api/admin/clients")
+    async def admin_clients(request: Request) -> Dict[str, Any]:
+        _require_admin(request)
+        return {
+            "ok": True,
+            "clients": sec.list_clients(),
+            "lan_access": cfg_store.settings.lan_access,
+            "admin_pin": cfg_store.settings.lan_pin,
+            "guest_pin": cfg_store.settings.guest_pin,
+        }
+
     @app.get("/api/history/export")
-    async def export_history(format: str = Query(default="json")):
+    async def export_history(request: Request, format: str = Query(default="json")):
+        _require_admin(request)
         if format.lower() == "csv":
             return PlainTextResponse(
                 hist_store.export_csv(),
@@ -281,11 +315,13 @@ def create_app(
         )
 
     @app.get("/api/settings")
-    async def get_settings() -> Dict[str, Any]:
+    async def get_settings(request: Request) -> Dict[str, Any]:
+        _require_admin(request)
         return {"ok": True, "settings": cfg_store.settings.model_dump()}
 
     @app.post("/api/settings")
     async def update_settings(request: Request) -> JSONResponse:
+        _require_admin(request)
         try:
             patch = await request.json()
             updated = cfg_store.update(patch if isinstance(patch, dict) else {})

@@ -11,6 +11,7 @@ let allJobs = [];
 let lastInspected = null;
 let notificationsEnabled = true;
 let queueFilter = 'all';
+let currentRole = 'admin';
 
 function headers() {
   return { 'Content-Type': 'application/json', 'X-CSRF-Token': window.__LDP_CSRF__ || '' };
@@ -160,12 +161,13 @@ function renderJobCard(j) {
   const canCancel = ['queued', 'downloading', 'paused', 'processing'].includes(j.status);
   const canRetry = ['failed', 'cancelled'].includes(j.status);
   const hasFile = j.status === 'completed' && j.filepath;
+  const isAdmin = currentRole === 'admin';
   return `
     <div class="job-card">
       <div class="job-top">
         <div style="min-width:0;flex:1">
           <div class="job-title">${esc(j.filename || j.title)}</div>
-          <div class="job-meta">${esc(j.platform)} • ${esc(j.mode.toUpperCase())} (${esc(j.file_format)}) ${esc(j.quality)} • ${fmtBytes(j.file_size)}</div>
+          <div class="job-meta">${esc(j.platform)} • ${esc(j.mode.toUpperCase())} (${esc(j.file_format)}) ${esc(j.quality)} • ${fmtBytes(j.file_size)}${j.requested_by ? ` • By: ${esc(j.requested_by)}` : ''}</div>
         </div>
         <span class="badge-st ${esc(j.status)}">${esc(j.status)}</span>
       </div>
@@ -178,9 +180,9 @@ function renderJobCard(j) {
           <button class="btn-sm btn-danger" ${canCancel ? '' : 'disabled'} onclick="jobAction('${j.id}','cancel')">✕ Cancel</button>
           <button class="btn-sm" ${canRetry ? '' : 'disabled'} onclick="jobAction('${j.id}','retry')">↻ Retry</button>
           ${hasFile ? `<a class="btn-sm btn-link btn-primary" href="/api/jobs/${j.id}/file" target="_blank">Open File</a>` : ''}
-          ${hasFile ? `<button class="btn-sm" onclick="jobAction('${j.id}','open-folder')">Open Folder</button>` : ''}
-          ${j.status === 'failed' && /settings|sign-in/i.test(j.error || '') ? `<button class="btn-sm btn-primary" onclick="switchView('settings', document.querySelector('[data-view=settings]'))">⚙ Fix in Settings</button>` : ''}
-          <button class="btn-sm" onclick="removeJob('${j.id}')">🗑</button>
+          ${hasFile && isAdmin ? `<button class="btn-sm" onclick="jobAction('${j.id}','open-folder')">Open Folder</button>` : ''}
+          ${isAdmin && j.status === 'failed' && /settings|sign-in/i.test(j.error || '') ? `<button class="btn-sm btn-primary" onclick="switchView('settings', document.querySelector('[data-view=settings]'))">⚙ Fix in Settings</button>` : ''}
+          ${isAdmin ? `<button class="btn-sm" onclick="removeJob('${j.id}')">🗑</button>` : ''}
         </div>
       </div>
     </div>`;
@@ -270,6 +272,49 @@ async function loadStats() {
     <div class="stat-box"><div class="job-meta">Failed Jobs</div><div class="stat-val">${s.failed_jobs || 0}</div></div>
     <div class="stat-box"><div class="job-meta">Videos / Audio</div><div class="stat-val">${c.Videos || 0} / ${c.Audio || 0}</div></div>
     <div class="stat-box"><div class="job-meta">Images / Docs</div><div class="stat-val">${c.Images || 0} / ${c.Documents || 0}</div></div>`;
+  if (currentRole === 'admin') {
+    const monCard = document.getElementById('admin-monitor-card');
+    if (monCard) monCard.style.display = 'block';
+    try {
+      const a = await (await fetch('/api/admin/clients')).json();
+      if (a.ok) {
+        const pinEl = document.getElementById('pin-info');
+        if (pinEl) {
+          pinEl.innerHTML = a.lan_access
+            ? `LAN Mode: <strong>Enabled</strong> • Admin PIN: <code>${esc(a.admin_pin)}</code> • Guest Wi-Fi PIN: <code>${esc(a.guest_pin)}</code>`
+            : 'LAN Mode: <strong>Localhost Only</strong> (Enable in Settings → Optional LAN Access to let Wi-Fi devices connect).';
+        }
+        const cl = document.getElementById('clients-list');
+        if (cl) {
+          cl.innerHTML = (a.clients || []).map(c => `
+            <div class="job-card">
+              <div class="job-top">
+                <div><div class="job-title">${esc(c.ip)} <span class="badge-st ${c.role === 'admin' ? 'completed' : 'queued'}">${esc(c.role)}</span></div>
+                <div class="job-meta">Requests: ${c.requests || 0}${c.last_action ? ` • Last: ${esc(c.last_action)}` : ''}</div></div>
+              </div>
+            </div>`).join('') || '<div class="job-meta">No Wi-Fi clients recorded yet.</div>';
+        }
+      }
+    } catch {}
+  }
+}
+
+async function submitLanPin() {
+  const pin = document.getElementById('lan-pin-input').value.trim();
+  if (!pin) return;
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin }),
+  });
+  if (res.ok) {
+    document.getElementById('lan-auth-modal').style.display = 'none';
+    await loadMetaAndSettings();
+    refreshJobs();
+    toast('Unlocked!', 'ok');
+  } else {
+    toast('Invalid PIN.', 'err');
+  }
 }
 
 async function loadMetaAndSettings() {
@@ -281,6 +326,24 @@ async function loadMetaAndSettings() {
     document.getElementById('deps-pill').textContent = `yt-dlp ${h.yt_dlp_version || 'ready'}${h.ffmpeg ? ' + FFmpeg' : ' (no FFmpeg)'}`;
     if (h.disk_free_bytes) document.getElementById('disk-pill').textContent = `Free: ${fmtBytes(h.disk_free_bytes)}`;
     if (h.version) document.getElementById('ver-pill').textContent = `v${h.version}`;
+
+    currentRole = h.role || 'admin';
+    const rolePill = document.getElementById('role-pill');
+    if (rolePill) rolePill.textContent = currentRole === 'admin' ? '👑 Admin' : '👤 Wi-Fi Guest';
+
+    const modal = document.getElementById('lan-auth-modal');
+    if (h.auth_required && modal) {
+      modal.style.display = 'flex';
+      return;
+    }
+
+    if (currentRole !== 'admin') {
+      const sb = document.querySelector('[data-view=settings]');
+      if (sb) sb.style.display = 'none';
+      const topSet = document.getElementById('top-settings-btn');
+      if (topSet) topSet.style.display = 'none';
+      return;
+    }
 
     const s = (await (await fetch('/api/settings')).json()).settings || {};
     document.getElementById('cfg-dir').value = s.download_dir || '';

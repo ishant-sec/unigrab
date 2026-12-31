@@ -37,7 +37,8 @@ def main() -> None:
     print(f"Local URL   : http://127.0.0.1:{args.port}")
     if lan_on:
         print(f"Network URL : http://{_lan_ip()}:{args.port}")
-        print(f"LAN Auth PIN: {cfg_store.settings.lan_pin}")
+        print(f"Admin PIN   : {cfg_store.settings.lan_pin}")
+        print(f"Guest PIN   : {cfg_store.settings.guest_pin}")
     print(f"Save Folder : {cfg_store.settings.download_dir}")
 
     uvicorn.run("backend.main:app", host=host, port=args.port, log_level="warning")

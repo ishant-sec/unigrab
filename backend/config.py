@@ -30,6 +30,7 @@ class AppSettings(BaseModel):
     history_retention_days: int = Field(default=90, ge=1, le=3650)
     lan_access: bool = False
     lan_pin: str = Field(default="", max_length=64)
+    guest_pin: str = Field(default="", max_length=64)
     cookies_browser: str = Field(default="")
     cookies_file: str = Field(default="")
 
@@ -79,8 +80,11 @@ class SettingsStore:
         return cfg
 
     def save(self, cfg: AppSettings) -> AppSettings:
-        if cfg.lan_access and not cfg.lan_pin:
-            cfg.lan_pin = secrets.token_urlsafe(8)
+        if cfg.lan_access:
+            if not cfg.lan_pin:
+                cfg.lan_pin = secrets.token_urlsafe(6)
+            if not cfg.guest_pin:
+                cfg.guest_pin = secrets.token_urlsafe(4)
         self.settings = cfg
         self.path.write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
         return self.settings
